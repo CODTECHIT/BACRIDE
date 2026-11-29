@@ -248,18 +248,18 @@ export function App() {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white/95 backdrop-blur-sm border-b border-gray-200/90 px-5 sm:px-8 py-4 sm:py-4.5 flex items-center justify-between gap-3 sm:gap-5 sticky top-0 z-20 shadow-xs">
-          <div className="flex items-center gap-3 lg:hidden">
+        <header className="bg-white/95 backdrop-blur-sm border-b border-gray-200/90 px-3 sm:px-8 py-3 sm:py-4.5 flex items-center justify-between gap-2 sm:gap-5 sticky top-0 z-20 shadow-xs">
+          <div className="flex items-center gap-2 lg:hidden shrink-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="p-2.5 rounded-xl text-gray-700 hover:bg-gray-100 cursor-pointer"
+              className="p-2 rounded-xl text-gray-700 hover:bg-gray-100 cursor-pointer"
               aria-label="Open sidebar menu"
             >
-              <List size={26} weight="bold" />
+              <List size={22} weight="bold" />
             </button>
-            <BacrideBadgeLogo className="w-12 h-12" />
-            <span className="font-display font-black text-xl text-gray-900 tracking-tight">Bacride</span>
+            <BacrideBadgeLogo className="w-9 h-9 sm:w-11 sm:h-11" />
+            <span className="hidden xs:inline sm:inline font-display font-black text-lg sm:text-xl text-gray-900 tracking-tight">Bacride</span>
           </div>
 
           <div className="hidden lg:flex items-center gap-3.5 pr-6 border-r border-gray-200 shrink-0">
@@ -273,7 +273,7 @@ export function App() {
             </div>
           </div>
 
-          <div className="relative flex-1 max-w-md min-w-[120px] sm:min-w-[220px]">
+          <div className="relative flex-1 max-w-md min-w-0 sm:min-w-[220px]">
             <MagnifyingGlass size={15} className="text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
@@ -336,7 +336,25 @@ export function App() {
           </div>
         </header>
 
-        <main className="flex-1 p-3 sm:p-5 space-y-4 max-w-[1460px] w-full mx-auto overflow-x-hidden">
+        <main className="flex-1 p-3 sm:p-5 pb-24 lg:pb-6 space-y-4 max-w-[1460px] w-full mx-auto overflow-x-hidden">
+          {/* Mobile Quick City Bar */}
+          <div className="flex sm:hidden items-center justify-between bg-white border border-gray-200/80 rounded-xl px-3 py-2 shadow-2xs">
+            <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Operations City</span>
+            <label className="flex items-center gap-1.5 text-xs font-bold text-gray-900 cursor-pointer">
+              <MapPin size={14} weight="duotone" className="text-amber-600" />
+              <select
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="bg-transparent focus:outline-none cursor-pointer"
+                aria-label="Select operations city"
+              >
+                <option>Hyderabad</option>
+                <option>Bengaluru</option>
+                <option>Chennai</option>
+                <option>Mumbai</option>
+              </select>
+            </label>
+          </div>
           {section === 'dashboard' && (
             <>
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -1208,6 +1226,54 @@ export function App() {
           )}
         </main>
       </div>
+
+      {/* Mobile Footer Quick-Access Navigation Bar */}
+      <nav
+        aria-label="Admin mobile footer navigation"
+        className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-[#111318]/95 backdrop-blur-md border-t border-white/10 px-2 py-1.5 flex items-center justify-around gap-1 shadow-[0_-8px_24px_rgba(0,0,0,0.2)]"
+      >
+        {(
+          [
+            { id: 'dashboard', label: 'Dashboard', icon: SquaresFour },
+            { id: 'operations', label: 'Operations', icon: Broadcast },
+            { id: 'kyc', label: 'KYC', icon: ShieldCheck },
+            { id: 'finance', label: 'Finance', icon: Wallet },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = section === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setSection(tab.id);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all cursor-pointer ${
+                active
+                  ? 'bg-[#FFD000] text-[#111318] font-bold shadow-xs'
+                  : 'text-gray-300 hover:text-white hover:bg-white/5 font-medium'
+              }`}
+            >
+              <Icon size={19} weight={active ? 'fill' : 'regular'} />
+              <span className="text-[10px] leading-tight truncate">{tab.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all cursor-pointer ${
+            !['dashboard', 'operations', 'kyc', 'finance'].includes(section)
+              ? 'bg-[#FFD000] text-[#111318] font-bold shadow-xs'
+              : 'text-gray-300 hover:text-white hover:bg-white/5 font-medium'
+          }`}
+        >
+          <List size={19} weight="bold" />
+          <span className="text-[10px] leading-tight">More</span>
+        </button>
+      </nav>
 
       <dialog ref={sosDialogRef} {...({ closedby: 'any' } as React.DialogHTMLAttributes<HTMLDialogElement>)} aria-labelledby="sos-modal-title" className="m-auto rounded-2xl p-0 max-w-md w-[92%] shadow-2xl border border-red-200">
         <div className="p-5 space-y-4 bg-white">

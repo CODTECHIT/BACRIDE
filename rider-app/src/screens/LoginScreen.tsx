@@ -1,65 +1,133 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, DeviceMobile, ShieldCheck } from '@phosphor-icons/react';
-import { BacrideLogoLockup } from '../components/BacrideIcons';
+import { ArrowLeft, ArrowRight, CaretDown, ShieldCheck } from '@phosphor-icons/react';
 import type { RiderRouteName } from '../navigation/types';
 
+const IndiaFlagIcon: React.FC = () => (
+  <svg viewBox="0 0 24 16" className="w-6 h-4 rounded-[2px] shrink-0 shadow-[0_0_0_1px_rgba(0,0,0,0.08)]" aria-hidden="true">
+    <rect width="24" height="5.33" fill="#FF9933" />
+    <rect y="5.33" width="24" height="5.34" fill="#FFFFFF" />
+    <rect y="10.67" width="24" height="5.33" fill="#138808" />
+    <circle cx="12" cy="8" r="1.9" fill="none" stroke="#000080" strokeWidth="0.8" />
+    <circle cx="12" cy="8" r="0.45" fill="#000080" />
+  </svg>
+);
+
+const GoogleLogoIcon: React.FC = () => (
+  <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.88Z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3.01c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.1A12 12 0 0 0 12 24Z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28V6.62H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4.01-3.1Z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4.01 3.1c.95-2.84 3.6-4.95 6.72-4.95Z"
+    />
+  </svg>
+);
+
 export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void }> = ({ onNavigate }) => {
-  const [phone, setPhone] = useState('98480 55667');
+  const [phone, setPhone] = useState('97034 56789');
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [otp, setOtp] = useState(['1', '8', '6', '4']);
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col bg-white">
-      <div className="bg-gradient-to-b from-[#ffae2e] to-[#fff8eb] px-5 pt-8 pb-9 rounded-b-[36px] shrink-0 shadow-md">
-        <button type="button" onClick={() => (step === 'otp' ? setStep('phone') : onNavigate('Splash'))} className="p-2.5 rounded-full bg-white/80 hover:bg-white text-gray-900 cursor-pointer shadow-xs" aria-label="Back">
-          <ArrowLeft size={22} weight="bold" />
+    <div className="flex-1 min-h-0 flex flex-col bg-white relative overflow-hidden">
+      {/* Subtle top-left back button only during OTP step */}
+      {step === 'otp' && (
+        <button
+          type="button"
+          onClick={() => setStep('phone')}
+          className="absolute top-5 left-5 z-20 p-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-900 cursor-pointer transition-colors"
+          aria-label="Back to phone number"
+        >
+          <ArrowLeft size={20} weight="bold" />
         </button>
-        <div className="mt-4 flex flex-col items-center text-center">
-          <BacrideLogoLockup size="lg" />
-          <h1 className="mt-3.5 text-xl font-extrabold text-gray-900">
-            {step === 'phone' ? 'Partner Sign In' : 'Verify Partner OTP'}
+      )}
+
+      {/* Main Content */}
+      <div className="relative z-10 flex-1 flex flex-col items-center px-6 pt-12 pb-6">
+        {/* Official circular logo from public/assets */}
+        <div className="w-40 h-40 rounded-full overflow-hidden shadow-[0_8px_24px_rgba(255,192,0,0.22)] shrink-0">
+          <img
+            src={`${import.meta.env.BASE_URL}assets/bacride-logo.png`}
+            alt="Bacride Riders App"
+            className="w-full h-full object-cover select-none"
+          />
+        </div>
+
+        {/* Heading & Subtitle */}
+        <div className="mt-6 text-center">
+          <h1 className="font-display text-[26px] font-extrabold text-[#111318] tracking-tight leading-tight">
+            {step === 'phone' ? 'Welcome Rider 👋' : 'Verify OTP 👋'}
           </h1>
-          <p className="text-xs text-gray-700 mt-1">
-            {step === 'phone' ? 'Register or sign in with your partner mobile number' : `4-digit code sent to +91 ${phone}`}
+          <p className="mt-1.5 text-[15px] text-gray-500 font-medium">
+            {step === 'phone' ? 'Login to start earning' : `Enter 4-digit code sent to +91 ${phone}`}
           </p>
         </div>
-      </div>
 
-      <div className="flex-1 p-6 flex flex-col justify-between">
+        {/* Form */}
         {step === 'phone' ? (
-          <div className="space-y-4">
-            <label className="block space-y-1.5">
-              <span className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
-                <DeviceMobile size={15} weight="duotone" className="text-amber-600" />
-                <span>Partner Mobile Number</span>
-              </span>
-              <div className="flex items-center border border-gray-300 rounded-xl overflow-hidden focus-within:border-amber-500 bg-gray-50">
-                <span className="px-3.5 py-3 text-sm font-bold text-gray-700 bg-gray-100 border-r border-gray-200">+91</span>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="flex-1 px-3.5 py-3 text-sm font-bold text-gray-900 bg-transparent focus:outline-none"
-                />
+          <div className="w-full mt-8 space-y-4">
+            {/* Phone pill input */}
+            <label className="flex items-center w-full h-14 px-4 rounded-2xl border border-gray-200 bg-white shadow-[0_2px_10px_rgba(17,19,24,0.04)] focus-within:border-[#FFD000] focus-within:ring-2 focus-within:ring-[#FFD000]/25 transition-all">
+              <div className="flex items-center gap-1.5 pr-2.5 shrink-0">
+                <IndiaFlagIcon />
+                <CaretDown size={14} weight="bold" className="text-gray-700" />
               </div>
+              <span className="text-[16px] font-semibold text-[#111318] mr-1.5 select-none">+91</span>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="97034 56789"
+                aria-label="Mobile number"
+                className="flex-1 min-w-0 text-[16px] font-semibold text-[#111318] placeholder:text-gray-400 bg-transparent focus:outline-none"
+              />
             </label>
 
+            {/* Send OTP primary CTA */}
             <button
               type="button"
               onClick={() => setStep('otp')}
-              className="w-full py-3.5 rounded-full btn-glass-primary font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full h-14 rounded-full bg-[#FFD000] hover:bg-[#FFC400] active:scale-[0.99] text-[#111318] font-bold text-[16px] flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(255,208,0,0.35)] transition-all cursor-pointer"
             >
               <span>Send OTP</span>
-              <ArrowRight size={16} weight="bold" />
+              <ArrowRight size={19} weight="bold" />
+            </button>
+
+            {/* Or divider */}
+            <div className="flex items-center gap-3 py-1">
+              <span className="flex-1 h-px bg-gray-200" />
+              <span className="text-sm font-medium text-gray-500">or</span>
+              <span className="flex-1 h-px bg-gray-200" />
+            </div>
+
+            {/* Continue with Google */}
+            <button
+              type="button"
+              onClick={() => onNavigate('Home')}
+              className="w-full h-14 rounded-full border border-gray-200 bg-white hover:bg-gray-50 active:scale-[0.99] text-[#111318] font-semibold text-[15px] flex items-center justify-center gap-3 shadow-[0_2px_10px_rgba(17,19,24,0.04)] transition-all cursor-pointer"
+            >
+              <GoogleLogoIcon />
+              <span>Continue with Google</span>
             </button>
           </div>
         ) : (
-          <div className="space-y-4">
-            <div className="grid grid-cols-4 gap-3 max-w-[260px] mx-auto">
+          <div className="w-full mt-8 space-y-4">
+            <div className="grid grid-cols-4 gap-3 max-w-[268px] mx-auto">
               {otp.map((digit, idx) => (
                 <input
                   key={idx}
                   type="text"
+                  inputMode="numeric"
                   maxLength={1}
                   value={digit}
                   onChange={(e) => {
@@ -67,7 +135,7 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
                     next[idx] = e.target.value;
                     setOtp(next);
                   }}
-                  className="h-14 rounded-xl border-2 border-gray-200 focus:border-amber-400 text-center text-xl font-extrabold text-gray-900 bg-gray-50 focus:outline-none"
+                  className="h-14 rounded-2xl border-2 border-gray-200 focus:border-[#FFD000] text-center text-xl font-extrabold text-[#111318] bg-gray-50/70 focus:bg-white focus:outline-none transition-colors"
                   aria-label={`OTP digit ${idx + 1}`}
                 />
               ))}
@@ -75,26 +143,49 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
 
             <button
               type="button"
-              onClick={() => onNavigate('Kyc')}
-              className="w-full py-3.5 rounded-full btn-glass-primary font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+              onClick={() => onNavigate('Home')}
+              className="w-full h-14 rounded-full bg-[#FFD000] hover:bg-[#FFC400] active:scale-[0.99] text-[#111318] font-bold text-[16px] flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(255,208,0,0.35)] transition-all cursor-pointer"
             >
-              <ShieldCheck size={17} weight="bold" />
-              <span>Verify &amp; Open KYC</span>
+              <ShieldCheck size={19} weight="bold" />
+              <span>Verify &amp; Continue</span>
             </button>
 
             <button
               type="button"
-              onClick={() => onNavigate('Home')}
-              className="w-full py-2.5 rounded-full border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 cursor-pointer"
+              onClick={() => onNavigate('Kyc')}
+              className="w-full h-12 rounded-full border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 cursor-pointer transition-colors"
             >
-              Already Verified? Go to Dashboard
+              Complete KYC / Profile
             </button>
           </div>
         )}
+      </div>
 
-        <p className="text-[11px] text-center text-gray-400">
-          Bacride Partner App • Hyderabad Operations
-        </p>
+      {/* Bottom decorative subtle city skyline + golden-yellow wave */}
+      <div className="pointer-events-none select-none relative h-24 w-full shrink-0" aria-hidden="true">
+        <svg viewBox="0 0 430 96" preserveAspectRatio="none" className="w-full h-full block">
+          {/* Faint city skyline */}
+          <g fill="#E5E7EB" opacity="0.65">
+            <rect x="26" y="48" width="22" height="48" rx="1" />
+            <rect x="56" y="34" width="26" height="62" rx="1" />
+            <rect x="64" y="26" width="10" height="8" rx="1" />
+            <rect x="92" y="54" width="20" height="42" rx="1" />
+            <rect x="120" y="40" width="24" height="56" rx="1" />
+            <rect x="158" y="28" width="28" height="68" rx="1" />
+            <rect x="196" y="46" width="22" height="50" rx="1" />
+            <rect x="228" y="18" width="30" height="78" rx="1" />
+            <rect x="239" y="10" width="8" height="8" rx="1" />
+            <rect x="268" y="38" width="24" height="58" rx="1" />
+            <rect x="304" y="48" width="22" height="48" rx="1" />
+            <rect x="336" y="32" width="28" height="64" rx="1" />
+            <rect x="374" y="44" width="24" height="52" rx="1" />
+          </g>
+          {/* Sweeping golden-yellow wave */}
+          <path
+            d="M0,78 C120,76 260,52 430,12 L430,96 L0,96 Z"
+            fill="#FFD000"
+          />
+        </svg>
       </div>
     </div>
   );

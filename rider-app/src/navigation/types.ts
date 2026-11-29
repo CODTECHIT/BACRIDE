@@ -3,8 +3,10 @@ export type RiderRouteName =
   | 'Login'
   | 'Kyc'
   | 'Home'
+  | 'SelectTripType'
   | 'IncomingRequest'
   | 'OnTrip'
   | 'Earnings'
+  | 'Wallet'
   | 'History'
   | 'Support';

@@ -25,6 +25,7 @@ export const RiderDrawer: React.FC<{
 
   const navItems: { label: string; icon: React.ElementType; target: RiderRouteName }[] = [
     { label: 'Partner Home', icon: House, target: 'Home' },
+    { label: 'Select Trip Type', icon: Motorcycle, target: 'SelectTripType' },
     { label: 'Incoming Requests', icon: Broadcast, target: 'IncomingRequest' },
     { label: 'Active Trip', icon: Motorcycle, target: 'OnTrip' },
     { label: 'Earnings & Wallet', icon: Wallet, target: 'Earnings' },

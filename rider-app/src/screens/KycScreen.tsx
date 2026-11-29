@@ -1,135 +1,238 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowLeft,
+  Bank,
+  Camera,
   CaretRight,
   Check,
   CheckCircle,
-  CreditCard,
   FileText,
+  Gear,
+  Headset,
   IdentificationCard,
+  PencilSimple,
   ShieldCheck,
+  SignOut,
+  User,
+  X,
 } from '@phosphor-icons/react';
 import { BacrideSoloScooterMark } from '../components/BacrideIcons';
+import { RiderBottomNav } from '../components/BottomNav';
 import type { RiderRouteName } from '../navigation/types';
 
-export const KycScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void }> = ({ onNavigate }) => (
-  <div className="flex-1 min-h-0 flex flex-col bg-[#F9FAFB]">
-    <div className="bg-gradient-to-b from-[#ffae2e] via-[#ffbe4d] to-[#ffb338] px-5 pt-7 pb-8 rounded-b-[32px] flex items-center justify-between shrink-0 shadow-md relative z-10">
-      <button type="button" onClick={() => onNavigate('Home')} className="p-2.5 rounded-2xl bg-white/30 hover:bg-white/50 text-gray-900 cursor-pointer transition-colors shadow-2xs" aria-label="Back">
-        <ArrowLeft size={24} weight="bold" />
-      </button>
-      <div className="flex flex-col items-center justify-center select-none">
-        <BacrideSoloScooterMark className="w-14 h-9 text-[#111318]" />
-        <span className="font-display font-black text-base tracking-tight text-[#111318] leading-none mt-1">Bacride</span>
-      </div>
-      <span className="w-11" />
-    </div>
+export const KycScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void }> = ({ onNavigate }) => {
+  const [docsOpen, setDocsOpen] = useState(false);
 
-    <div className="flex-1 min-h-0 px-4 py-3 space-y-3 overflow-y-auto thin-scroll">
-      <div>
-        <h2 className="text-base font-extrabold text-gray-900 leading-tight">Partner Registration &amp; KYC</h2>
-        <p className="text-xs text-gray-500 mt-0.5 leading-snug">
-          Complete your profile, documents, and verification to start earning.
-        </p>
-      </div>
+  const menuItems: {
+    label: string;
+    icon: React.ReactNode;
+    badge?: string;
+    onClick: () => void;
+  }[] = [
+    {
+      label: 'Personal Details',
+      icon: <User size={21} weight="regular" className="text-[#111318]" />,
+      onClick: () => setDocsOpen(true),
+    },
+    {
+      label: 'Vehicle Details',
+      icon: <BacrideSoloScooterMark className="w-6 h-5" />,
+      onClick: () => setDocsOpen(true),
+    },
+    {
+      label: 'Documents',
+      icon: <FileText size={21} weight="regular" className="text-[#111318]" />,
+      badge: 'Verified',
+      onClick: () => setDocsOpen(true),
+    },
+    {
+      label: 'Payout & Bank',
+      icon: <Bank size={21} weight="regular" className="text-[#111318]" />,
+      onClick: () => onNavigate('Earnings'),
+    },
+    {
+      label: 'Settings',
+      icon: <Gear size={21} weight="regular" className="text-[#111318]" />,
+      onClick: () => setDocsOpen(true),
+    },
+    {
+      label: 'Support / Help',
+      icon: <Headset size={21} weight="regular" className="text-[#111318]" />,
+      onClick: () => onNavigate('Support'),
+    },
+  ];
 
-      <div className="bg-white rounded-xl border border-gray-200 px-3 py-2.5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <img src={`${import.meta.env.BASE_URL}assets/avatar-arif.png`} alt="Partner" className="w-10 h-10 rounded-full object-cover border border-amber-300" />
-          <div>
-            <div className="text-xs font-bold text-gray-900">Upload Profile Photo</div>
-            <div className="text-[11px] text-gray-400">Clear face, on this device</div>
-          </div>
-        </div>
-        <CheckCircle size={20} weight="fill" className="text-emerald-500 shrink-0" />
-      </div>
-
-      <div>
-        <div className="text-xs font-bold text-gray-800 mb-1.5">Upload &amp; Verify Documents</div>
-        <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
-          {[
-            { title: 'Driving Licence', sub: 'DL (Front & Back)', icon: IdentificationCard },
-            { title: 'Aadhaar Card', sub: 'UID (Front & Back)', icon: IdentificationCard },
-            { title: 'Registration Certificate (RC)', sub: 'Vehicle RC', icon: FileText },
-            { title: 'Vehicle Insurance', sub: 'Valid Insurance Copy', icon: ShieldCheck },
-          ].map((doc) => {
-            const Icon = doc.icon;
-            return (
-              <div key={doc.title} className="px-3 py-2.5 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-gray-100 text-gray-600 flex items-center justify-center shrink-0">
-                    <Icon size={15} weight="duotone" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-gray-900 leading-tight truncate">{doc.title}</div>
-                    <div className="text-[10px] text-gray-400 leading-tight">{doc.sub}</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full whitespace-nowrap inline-flex items-center gap-1">
-                    <Check size={10} weight="bold" /> Verified
-                  </span>
-                  <CaretRight size={13} weight="bold" className="text-gray-400" />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+  return (
+    <div className="flex-1 min-h-0 flex flex-col bg-[#16191F] relative">
+      {/* Dark Header */}
+      <div className="px-5 pt-6 pb-5 flex items-center gap-3 shrink-0">
+        <button
+          type="button"
+          onClick={() => onNavigate('Home')}
+          className="p-2 -ml-2 rounded-xl text-white hover:bg-white/10 cursor-pointer transition-colors"
+          aria-label="Back to Home"
+        >
+          <ArrowLeft size={22} weight="bold" />
+        </button>
+        <h1 className="font-display text-[19px] font-bold text-white tracking-tight">
+          Profile
+        </h1>
       </div>
 
-      <div>
-        <div className="text-xs font-bold text-gray-800 mb-1.5">Vehicle Photos</div>
-        <div className="grid grid-cols-3 gap-2">
-          <div className="relative bg-white rounded-xl border border-gray-200 p-1 overflow-hidden">
-            <img src={`${import.meta.env.BASE_URL}assets/veh-side.png`} alt="Side View" className="w-full h-14 object-cover rounded-lg" />
-            <span className="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center">
-              <Check size={10} weight="bold" />
-            </span>
-          </div>
-          <div className="relative bg-white rounded-xl border border-gray-200 p-1 overflow-hidden">
-            <img src={`${import.meta.env.BASE_URL}assets/veh-front.png`} alt="Front View" className="w-full h-14 object-cover rounded-lg" />
-            <span className="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center">
-              <Check size={10} weight="bold" />
-            </span>
-          </div>
-          <div className="relative bg-[#161920] rounded-xl border border-gray-200 p-1.5 h-16 flex flex-col items-center justify-center">
-            <span className="bg-white text-[#111318] font-extrabold text-[10px] px-2 py-0.5 rounded tracking-tight border border-gray-300">
-              TS09 AB 5836
-            </span>
-            <span className="absolute bottom-1.5 right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center">
-              <Check size={10} weight="bold" />
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-xl border border-gray-200 px-3 py-2.5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <CreditCard size={18} weight="duotone" className="text-gray-600 shrink-0" />
-          <div className="min-w-0">
-            <div className="text-xs font-bold text-gray-900">Bank / UPI Details</div>
-            <div className="text-[10px] text-gray-400 truncate">Bank Account / UPI for Earnings</div>
-          </div>
-        </div>
-        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 inline-flex items-center gap-1">
-          <Check size={10} weight="bold" /> Verified
-        </span>
-      </div>
-
-      <button
-        type="button"
-        onClick={() => onNavigate('Home')}
-        className="w-full bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-3 flex items-center gap-2.5 text-left hover:bg-emerald-100/70 cursor-pointer"
-      >
-        <CheckCircle size={22} weight="fill" className="text-emerald-600 shrink-0" />
+      {/* Main White Rounded Sheet */}
+      <div className="flex-1 min-h-0 bg-white rounded-t-[28px] px-5 pt-5 pb-5 overflow-y-auto thin-scroll flex flex-col justify-between">
         <div>
-          <div className="text-xs font-extrabold text-emerald-900 leading-tight inline-flex items-center gap-1">
-            <span>Account Verified</span>
-            <Check size={12} weight="bold" />
+          {/* Rider Avatar & Verified Badge */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="relative shrink-0">
+                <img
+                  src={`${import.meta.env.BASE_URL}assets/avatar-arif.png`}
+                  alt="Raju Kumar"
+                  className="w-20 h-20 rounded-full object-cover bg-gray-100 border border-gray-200"
+                />
+                <button
+                  type="button"
+                  onClick={() => setDocsOpen(true)}
+                  className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-[#16191F] border-2 border-white text-white flex items-center justify-center shadow-xs cursor-pointer"
+                  aria-label="Update profile photo"
+                >
+                  <Camera size={13} weight="fill" />
+                </button>
+              </div>
+
+              <div className="min-w-0">
+                <h2 className="font-display text-[20px] font-extrabold text-[#111318] leading-tight truncate">
+                  Raju Kumar
+                </h2>
+                <p className="text-[13px] font-medium text-gray-500 mt-0.5">
+                  Rider ID: BR10234
+                </p>
+                <span className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DCFCE7] text-[#15803D] text-[12px] font-bold">
+                  <CheckCircle size={15} weight="fill" className="text-[#16A34A]" />
+                  <span>Verified Rider</span>
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setDocsOpen(true)}
+              className="w-9 h-9 rounded-full bg-white border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.06)] hover:bg-gray-50 flex items-center justify-center text-[#111318] shrink-0 cursor-pointer transition-colors"
+              aria-label="Edit profile"
+            >
+              <PencilSimple size={17} weight="bold" />
+            </button>
           </div>
-          <div className="text-[11px] text-emerald-700 leading-tight mt-0.5">You&apos;re all set to go online and earn!</div>
+
+          {/* Menu List */}
+          <div className="mt-5 divide-y divide-gray-100">
+            {menuItems.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={item.onClick}
+                className="w-full py-3.5 flex items-center justify-between gap-3 text-left hover:bg-gray-50/80 rounded-xl px-1 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span className="w-6 flex items-center justify-center shrink-0">
+                    {item.icon}
+                  </span>
+                  <span className="text-[15px] font-semibold text-[#111318] truncate">
+                    {item.label}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {item.badge && (
+                    <span className="px-3 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] text-[12px] font-bold">
+                      {item.badge}
+                    </span>
+                  )}
+                  <CaretRight size={17} weight="bold" className="text-[#111318]" />
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
-      </button>
+
+        {/* Logout Pill */}
+        <button
+          type="button"
+          onClick={() => onNavigate('Splash')}
+          className="w-full h-14 mt-5 rounded-full bg-[#FDECEC] hover:bg-[#FADADA] active:scale-[0.99] text-[#B91C1C] font-bold text-[17px] flex items-center justify-center gap-2.5 transition-all cursor-pointer shrink-0"
+        >
+          <SignOut size={21} weight="bold" />
+          <span>Logout</span>
+        </button>
+      </div>
+
+      {/* Bottom Navigation */}
+      <RiderBottomNav active="Profile" onNavigate={onNavigate} />
+
+      {/* KYC Documents & Vehicle Sheet */}
+      {docsOpen && (
+        <div className="absolute inset-0 z-30 bg-black/45 flex items-end">
+          <div className="w-full bg-white rounded-t-3xl p-5 space-y-3.5 shadow-2xl max-h-[82vh] overflow-y-auto thin-scroll">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-base text-[#111318]">
+                Verified Documents &amp; Vehicle
+              </h3>
+              <button
+                type="button"
+                onClick={() => setDocsOpen(false)}
+                className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500 cursor-pointer"
+                aria-label="Close"
+              >
+                <X size={18} weight="bold" />
+              </button>
+            </div>
+
+            <div className="bg-gray-50 rounded-2xl border border-gray-100 divide-y divide-gray-200/70">
+              {[
+                { title: 'Driving Licence', sub: 'DL (Front & Back)', icon: IdentificationCard },
+                { title: 'Aadhaar Card', sub: 'UID (Front & Back)', icon: IdentificationCard },
+                { title: 'Registration Certificate (RC)', sub: 'TS09 AB 5836', icon: FileText },
+                { title: 'Vehicle Insurance', sub: 'Valid Insurance Copy', icon: ShieldCheck },
+              ].map((doc) => {
+                const Icon = doc.icon;
+                return (
+                  <div key={doc.title} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Icon size={18} weight="duotone" className="text-gray-600 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#111318] truncate">{doc.title}</div>
+                        <div className="text-[11px] text-gray-500">{doc.sub}</div>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] text-[11px] font-bold inline-flex items-center gap-1 shrink-0">
+                      <Check size={11} weight="bold" /> Verified
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <img
+                src={`${import.meta.env.BASE_URL}assets/veh-side.png`}
+                alt="Vehicle side view"
+                className="w-full h-14 object-cover rounded-xl border border-gray-200"
+              />
+              <img
+                src={`${import.meta.env.BASE_URL}assets/veh-front.png`}
+                alt="Vehicle front view"
+                className="w-full h-14 object-cover rounded-xl border border-gray-200"
+              />
+              <div className="bg-[#16191F] rounded-xl flex items-center justify-center p-1.5">
+                <span className="bg-white text-[#111318] font-extrabold text-[10px] px-2 py-0.5 rounded border border-gray-300">
+                  TS09 AB 5836
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
-  </div>
-);
+  );
+};
