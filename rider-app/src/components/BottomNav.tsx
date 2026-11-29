@@ -31,7 +31,7 @@ export const RiderBottomNav: React.FC<{
             onClick={() => onNavigate(tab.target)}
             className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-2xl transition-all duration-150 cursor-pointer select-none focus:outline-none ${
               isActive
-                ? 'bg-[#FFD000] text-[#111318] shadow-sm'
+                ? 'bg-[#ffae2e] text-[#111318] shadow-sm'
                 : 'text-gray-300 hover:text-white hover:bg-white/5'
             }`}
           >

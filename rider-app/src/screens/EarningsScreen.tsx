@@ -181,7 +181,7 @@ export const EarningsScreen: React.FC<{
                 onClick={() => setPeriod(tab)}
                 className={`flex-1 py-2.5 px-3 rounded-full text-[13px] transition-all cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-[#FFD000] text-[#111318] font-bold shadow-2xs'
+                    ? 'bg-[#ffae2e] text-[#111318] font-bold shadow-2xs'
                     : 'bg-[#F3F4F6] text-gray-600 font-semibold hover:bg-gray-200/70'
                 }`}
               >
@@ -204,7 +204,7 @@ export const EarningsScreen: React.FC<{
               value={selectedMonth}
               onChange={(e) => e.target.value && setSelectedMonth(e.target.value)}
               aria-label="Select month"
-              className="text-xs font-bold text-[#111318] bg-white border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:border-[#FFD000] cursor-pointer"
+              className="text-xs font-bold text-[#111318] bg-white border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:border-[#ffae2e] cursor-pointer"
             />
           ) : (
             <input
@@ -212,7 +212,7 @@ export const EarningsScreen: React.FC<{
               value={selectedDate}
               onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
               aria-label="Select date"
-              className="text-xs font-bold text-[#111318] bg-white border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:border-[#FFD000] cursor-pointer"
+              className="text-xs font-bold text-[#111318] bg-white border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:border-[#ffae2e] cursor-pointer"
             />
           )}
         </div>
@@ -319,7 +319,7 @@ export const EarningsScreen: React.FC<{
           className="w-full h-14 rounded-full bg-[#16191F] hover:bg-[#1F242D] active:scale-[0.99] text-white font-bold text-[16px] flex items-center justify-between px-5 shadow-[0_10px_24px_rgba(17,19,24,0.22)] transition-all cursor-pointer"
         >
           <span className="flex items-center gap-3">
-            <Wallet size={24} weight="fill" className="text-[#FFD000]" />
+            <Wallet size={24} weight="fill" className="text-[#ffae2e]" />
             <span>Withdraw Earnings</span>
           </span>
           <ArrowRight size={20} weight="bold" className="text-white" />

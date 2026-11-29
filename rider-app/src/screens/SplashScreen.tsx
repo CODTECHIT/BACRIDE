@@ -22,7 +22,7 @@ export const SplashScreen: React.FC<{ onNavigate: (route: RiderRouteName) => voi
           onNavigate('Login');
         }
       }}
-      className="flex-1 min-h-0 flex flex-col items-center relative overflow-hidden cursor-pointer select-none bg-[#FFCB05]"
+      className="flex-1 min-h-0 flex flex-col items-center relative overflow-hidden cursor-pointer select-none bg-[#ffae2e]"
     >
       {/* Bottom hero illustration */}
       <img
@@ -38,7 +38,7 @@ export const SplashScreen: React.FC<{ onNavigate: (route: RiderRouteName) => voi
         className="absolute inset-x-0 top-0 h-[56%] pointer-events-none"
         style={{
           background:
-            'linear-gradient(to bottom, #FFC400 0%, #FFD41D 36%, rgba(255, 224, 92, 0.72) 68%, rgba(255, 245, 204, 0) 100%)',
+            'linear-gradient(to bottom, #e89a1f 0%, #ffbe4d 36%, rgba(255, 224, 92, 0.72) 68%, rgba(255, 245, 204, 0) 100%)',
         }}
       />
 
@@ -47,7 +47,7 @@ export const SplashScreen: React.FC<{ onNavigate: (route: RiderRouteName) => voi
         <div
           className="w-[148px] h-[148px] rounded-full border-[4px] border-white flex flex-col items-center justify-center shadow-[0_10px_28px_rgba(17,19,24,0.14)]"
           style={{
-            background: 'radial-gradient(circle at 35% 30%, #FFE135 0%, #FFD000 70%, #FFC000 100%)',
+            background: 'radial-gradient(circle at 35% 30%, #ffbe4d 0%, #ffae2e 70%, #e89a1f 100%)',
           }}
         >
           <BacrideSoloScooterMark className="w-[74px] h-[52px] -mt-1" />

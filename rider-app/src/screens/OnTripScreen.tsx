@@ -29,7 +29,7 @@ export const OnTripScreen: React.FC<{ onNavigate: (route: RiderRouteName) => voi
         <button
           type="button"
           onClick={() => setTripMode((m) => (m === 'Ride' ? 'Parcel' : 'Ride'))}
-          className="px-4 py-1.5 rounded-full bg-[#FFD000] hover:bg-[#FFC400] text-[#111318] font-bold text-[13px] shadow-xs cursor-pointer transition-colors"
+          className="px-4 py-1.5 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] text-[#111318] font-bold text-[13px] shadow-xs cursor-pointer transition-colors"
         >
           {tripMode}
         </button>
@@ -108,7 +108,7 @@ export const OnTripScreen: React.FC<{ onNavigate: (route: RiderRouteName) => voi
 
         {/* Center Yellow Scooter Rider Marker */}
         <div
-          className="absolute left-1/2 top-[47%] -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-[#FFD000] border-[3px] border-white shadow-[0_8px_20px_rgba(255,208,0,0.55)] flex items-center justify-center pointer-events-none"
+          className="absolute left-1/2 top-[47%] -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-[#ffae2e] border-[3px] border-white shadow-[0_8px_20px_rgba(255,174,46,0.55)] flex items-center justify-center pointer-events-none"
           aria-hidden="true"
         >
           <BacrideSoloScooterMark className="w-9 h-7" />
@@ -150,7 +150,7 @@ export const OnTripScreen: React.FC<{ onNavigate: (route: RiderRouteName) => voi
         <button
           type="button"
           onClick={() => onNavigate('Earnings')}
-          className="w-full h-14 mt-4 rounded-full bg-[#FFD000] hover:bg-[#FFC400] active:scale-[0.99] text-[#111318] font-extrabold text-[17px] flex items-center justify-center gap-2.5 shadow-[0_6px_18px_rgba(255,208,0,0.32)] transition-all cursor-pointer"
+          className="w-full h-14 mt-4 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] active:scale-[0.99] text-[#111318] font-extrabold text-[17px] flex items-center justify-center gap-2.5 shadow-[0_6px_18px_rgba(255,174,46,0.32)] transition-all cursor-pointer"
         >
           <CaretDoubleRight size={20} weight="bold" />
           <span>Complete Trip</span>

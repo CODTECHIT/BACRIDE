@@ -77,7 +77,7 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
         {step === 'phone' ? (
           <div className="w-full mt-8 space-y-4">
             {/* Phone pill input */}
-            <label className="flex items-center w-full h-14 px-4 rounded-2xl border border-gray-200 bg-white shadow-[0_2px_10px_rgba(17,19,24,0.04)] focus-within:border-[#FFD000] focus-within:ring-2 focus-within:ring-[#FFD000]/25 transition-all">
+            <label className="flex items-center w-full h-14 px-4 rounded-2xl border border-gray-200 bg-white shadow-[0_2px_10px_rgba(17,19,24,0.04)] focus-within:border-[#ffae2e] focus-within:ring-2 focus-within:ring-[#ffae2e]/25 transition-all">
               <div className="flex items-center gap-1.5 pr-2.5 shrink-0">
                 <IndiaFlagIcon />
                 <CaretDown size={14} weight="bold" className="text-gray-700" />
@@ -97,7 +97,7 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
             <button
               type="button"
               onClick={() => setStep('otp')}
-              className="w-full h-14 rounded-full bg-[#FFD000] hover:bg-[#FFC400] active:scale-[0.99] text-[#111318] font-bold text-[16px] flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(255,208,0,0.35)] transition-all cursor-pointer"
+              className="w-full h-14 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] active:scale-[0.99] text-[#111318] font-bold text-[16px] flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(255,174,46,0.35)] transition-all cursor-pointer"
             >
               <span>Send OTP</span>
               <ArrowRight size={19} weight="bold" />
@@ -135,7 +135,7 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
                     next[idx] = e.target.value;
                     setOtp(next);
                   }}
-                  className="h-14 rounded-2xl border-2 border-gray-200 focus:border-[#FFD000] text-center text-xl font-extrabold text-[#111318] bg-gray-50/70 focus:bg-white focus:outline-none transition-colors"
+                  className="h-14 rounded-2xl border-2 border-gray-200 focus:border-[#ffae2e] text-center text-xl font-extrabold text-[#111318] bg-gray-50/70 focus:bg-white focus:outline-none transition-colors"
                   aria-label={`OTP digit ${idx + 1}`}
                 />
               ))}
@@ -144,7 +144,7 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
             <button
               type="button"
               onClick={() => onNavigate('Home')}
-              className="w-full h-14 rounded-full bg-[#FFD000] hover:bg-[#FFC400] active:scale-[0.99] text-[#111318] font-bold text-[16px] flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(255,208,0,0.35)] transition-all cursor-pointer"
+              className="w-full h-14 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] active:scale-[0.99] text-[#111318] font-bold text-[16px] flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(255,174,46,0.35)] transition-all cursor-pointer"
             >
               <ShieldCheck size={19} weight="bold" />
               <span>Verify &amp; Continue</span>
@@ -183,7 +183,7 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
           {/* Sweeping golden-yellow wave */}
           <path
             d="M0,78 C120,76 260,52 430,12 L430,96 L0,96 Z"
-            fill="#FFD000"
+            fill="#ffae2e"
           />
         </svg>
       </div>

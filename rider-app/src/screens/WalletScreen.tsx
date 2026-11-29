@@ -100,13 +100,13 @@ export const WalletScreen: React.FC<{
                 ₹{walletBalance.toLocaleString('en-IN')}
               </div>
             </div>
-            <Wallet size={46} weight="fill" className="text-[#FFD000] shrink-0" />
+            <Wallet size={46} weight="fill" className="text-[#ffae2e] shrink-0" />
           </div>
 
           <button
             type="button"
             onClick={() => setWithdrawOpen(true)}
-            className="w-full h-12 mt-4 rounded-full bg-[#FFD000] hover:bg-[#FFC400] active:scale-[0.99] text-[#111318] font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_6px_16px_rgba(255,208,0,0.25)] transition-all cursor-pointer"
+            className="w-full h-12 mt-4 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] active:scale-[0.99] text-[#111318] font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_6px_16px_rgba(255,174,46,0.25)] transition-all cursor-pointer"
           >
             <span>Withdraw to Bank</span>
             <ArrowRight size={18} weight="bold" />
@@ -193,7 +193,7 @@ export const WalletScreen: React.FC<{
                     setWithdrawSuccess(`₹${amt.toLocaleString('en-IN')} withdrawal initiated to HDFC •••• 4821.`);
                     window.setTimeout(() => setWithdrawSuccess(null), 3000);
                   }}
-                  className="py-3 rounded-xl border border-[#FFD000]/60 bg-[#FFF9DC] hover:bg-[#FFD000] text-sm font-extrabold text-[#111318] disabled:opacity-40 cursor-pointer transition-colors"
+                  className="py-3 rounded-xl border border-[#ffae2e]/60 bg-[#fff8eb] hover:bg-[#ffae2e] text-sm font-extrabold text-[#111318] disabled:opacity-40 cursor-pointer transition-colors"
                 >
                   ₹{amt.toLocaleString('en-IN')}
                 </button>

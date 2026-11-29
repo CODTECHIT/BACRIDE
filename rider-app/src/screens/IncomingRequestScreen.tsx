@@ -41,7 +41,7 @@ export const IncomingRequestScreen: React.FC<{ onNavigate: (route: RiderRouteNam
           <div className="relative w-[72px] h-[72px] flex items-center justify-center">
             <div
               aria-hidden="true"
-              className="absolute inset-0 rounded-full blur-md bg-[#FFD000]/35"
+              className="absolute inset-0 rounded-full blur-md bg-[#ffae2e]/35"
             />
             <svg viewBox="0 0 72 72" className="w-full h-full -rotate-90 relative z-10">
               <circle
@@ -49,7 +49,7 @@ export const IncomingRequestScreen: React.FC<{ onNavigate: (route: RiderRouteNam
                 cy="36"
                 r={radius}
                 fill="#1C2029"
-                stroke="rgba(255, 208, 0, 0.22)"
+                stroke="rgba(255,174,46, 0.22)"
                 strokeWidth="4.5"
               />
               <circle
@@ -57,7 +57,7 @@ export const IncomingRequestScreen: React.FC<{ onNavigate: (route: RiderRouteNam
                 cy="36"
                 r={radius}
                 fill="none"
-                stroke="#FFD000"
+                stroke="#ffae2e"
                 strokeWidth="4.5"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
@@ -76,7 +76,7 @@ export const IncomingRequestScreen: React.FC<{ onNavigate: (route: RiderRouteNam
       <div className="bg-white rounded-[28px] p-5 shadow-[0_14px_34px_rgba(0,0,0,0.28)] my-3">
         {/* Badge + Title */}
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center justify-center bg-[#FFD000] rounded-full px-3.5 py-1.5 shadow-2xs">
+          <span className="inline-flex items-center justify-center bg-[#ffae2e] rounded-full px-3.5 py-1.5 shadow-2xs">
             <BacrideSoloScooterMark className="w-8 h-6" />
           </span>
           <span className="font-display text-[16px] font-extrabold text-[#111318]">
@@ -150,7 +150,7 @@ export const IncomingRequestScreen: React.FC<{ onNavigate: (route: RiderRouteNam
         <button
           type="button"
           onClick={() => onNavigate('OnTrip')}
-          className="w-full h-14 rounded-full bg-[#FFD000] hover:bg-[#FFC400] active:scale-[0.99] text-[#111318] font-bold text-[17px] flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(255,208,0,0.28)] transition-all cursor-pointer"
+          className="w-full h-14 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] active:scale-[0.99] text-[#111318] font-bold text-[17px] flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(255,174,46,0.28)] transition-all cursor-pointer"
         >
           <Check size={20} weight="bold" />
           <span>Accept</span>

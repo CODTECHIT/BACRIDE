@@ -15,7 +15,7 @@ const YellowWalletIllustration: React.FC = () => (
     <circle cx="44" cy="33" r="3" fill="#1F2937" />
     <defs>
       <linearGradient id="walletGrad" x1="8" y1="16" x2="54" y2="50" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#FFE135" />
+        <stop stopColor="#ffbe4d" />
         <stop offset="1" stopColor="#F59E0B" />
       </linearGradient>
     </defs>
@@ -71,7 +71,7 @@ export const HomeScreen: React.FC<{
           </button>
 
           <div className="flex items-center gap-2.5 select-none">
-            <div className="w-10 h-10 rounded-full overflow-hidden border border-[#FFD000]/40 shrink-0">
+            <div className="w-10 h-10 rounded-full overflow-hidden border border-[#ffae2e]/40 shrink-0">
               <img
                 src={`${import.meta.env.BASE_URL}assets/bacride-logo.png`}
                 alt="Bacride"
@@ -79,7 +79,7 @@ export const HomeScreen: React.FC<{
               />
             </div>
             <div className="leading-tight">
-              <div className="font-display text-[19px] font-extrabold text-[#FFD000] tracking-tight leading-none">
+              <div className="font-display text-[19px] font-extrabold text-[#ffae2e] tracking-tight leading-none">
                 Bacride
               </div>
               <div className="text-[11px] font-medium text-gray-200 leading-tight mt-0.5">
@@ -107,7 +107,7 @@ export const HomeScreen: React.FC<{
             <img
               src={`${import.meta.env.BASE_URL}assets/avatar-arif.png`}
               alt="Raju"
-              className="w-12 h-12 rounded-full object-cover border-2 border-[#FFD000] bg-amber-100 shrink-0"
+              className="w-12 h-12 rounded-full object-cover border-2 border-[#ffae2e] bg-amber-100 shrink-0"
             />
             <div className="min-w-0">
               <h1 className="font-display text-[17px] font-bold text-white truncate leading-snug">

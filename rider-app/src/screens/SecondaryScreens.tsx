@@ -130,7 +130,7 @@ export const RiderHistoryScreen: React.FC<{ onNavigate: (route: RiderRouteName) 
                 onClick={() => setFilter(tab)}
                 className={`flex-1 py-2.5 px-3 rounded-full text-[13px] transition-all cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-[#FFD000] text-[#111318] font-bold shadow-2xs'
+                    ? 'bg-[#ffae2e] text-[#111318] font-bold shadow-2xs'
                     : 'bg-[#F3F4F6] text-gray-600 font-semibold hover:bg-gray-200/70'
                 }`}
               >

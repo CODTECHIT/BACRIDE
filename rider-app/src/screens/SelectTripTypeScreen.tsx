@@ -104,7 +104,7 @@ export const SelectTripTypeScreen: React.FC<{ onNavigate: (route: RiderRouteName
               }}
               className={`w-full rounded-2xl px-4 py-4 flex items-center justify-between gap-3 text-left transition-all cursor-pointer active:scale-[0.99] ${
                 isSelected
-                  ? 'bg-[#FFF9DC] border-2 border-[#FFD000] shadow-[0_6px_18px_rgba(255,208,0,0.18)]'
+                  ? 'bg-[#fff8eb] border-2 border-[#ffae2e] shadow-[0_6px_18px_rgba(255,174,46,0.18)]'
                   : 'bg-white border border-gray-200/80 shadow-[0_4px_14px_rgba(17,19,24,0.05)] hover:border-gray-300'
               }`}
             >
