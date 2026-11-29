@@ -1,0 +1,86 @@
+{
+  "common": {
+    "back": "પાછળ",
+    "close": "બંધ કરો",
+    "cancel": "રદ કરો",
+    "confirm": "પુષ્ટિ કરો",
+    "continue": "ચાલુ રાખો",
+    "language": "ભાષા",
+    "logout": "લૉગ આઉટ",
+    "settings": "સેટિંગ્સ",
+    "earnAmount": "₹{{amount}} કમાઓ"
+  },
+  "language": {
+    "title": "ભાષા પસંદ કરો",
+    "subtitle": "22 ભારતીય ભાષાઓ અને અંગ્રેજી",
+    "searchPlaceholder": "ગુજરાતી, હિન્દી, તમિલ શોધો...",
+    "noResults": "કોઈ ભાષા મળી નથી"
+  },
+  "nav": {
+    "ride": "રાઇડ",
+    "parcel": "પાર્સલ",
+    "autoPool": "ઑટો પૂલ",
+    "profile": "પ્રોફાઇલ"
+  },
+  "drawer": {
+    "home": "હોમ",
+    "chooseRide": "રાઇડ પસંદ કરો",
+    "parcelDelivery": "પાર્સલ ડિલિવરી",
+    "history": "રાઇડ અને પાર્સલ ઇતિહાસ",
+    "savedPlaces": "સાચવેલા સ્થળો",
+    "notifications": "સૂચનાઓ",
+    "support": "મદદ અને સપોર્ટ",
+    "account": "મારું ખાતું",
+    "changeLanguage": "એપ ભાષા"
+  },
+  "login": {
+    "signInTitle": "મોબાઇલ નંબરથી સાઇન ઇન કરો",
+    "verifyOtpTitle": "OTP ચકાસો",
+    "signInSubtitle": "ચાલુ રાખવા માટે તમારો 10-અંકનો મોબાઇલ નંબર દાખલ કરો",
+    "otpSent": "+91 {{phone}} પર 4-અંકનો કોડ મોકલ્યો",
+    "mobileNumber": "મોબાઇલ નંબર",
+    "sendOtp": "OTP મોકલો",
+    "orContinueWith": "અથવા આનાથી ચાલુ રાખો",
+    "google": "Google",
+    "appleId": "Apple ID",
+    "verifyContinue": "ચકાસો અને ચાલુ રાખો",
+    "didntReceive": "કોડ મળ્યો નથી?",
+    "resendOtp": "OTP ફરી મોકલો",
+    "termsNotice": "ચાલુ રાખીને, તમે Bacride ની સેવાની શરતો અને ગોપનીયતા નીતિ સાથે સંમત થાઓ છો."
+  },
+  "account": {
+    "title": "મારું ખાતું",
+    "wallet": "Bacride વૉલેટ",
+    "addMoney": "પૈસા ઉમેરો +",
+    "recentRides": "તાજેતરની રાઇડ્સ",
+    "savedPlaces": "સાચવેલા સ્થળો",
+    "referralRewards": "રેફરલ પુરસ્કારો",
+    "supportHelp": "મદદ",
+    "rideHistory": "રાઇડ ઇતિહાસ",
+    "parcelHistory": "પાર્સલ ઇતિહાસ",
+    "referralAndRewards": "રેફરલ અને પુરસ્કારો",
+    "profileDetails": "પ્રોફાઇલ વિગતો",
+    "helpAndSupport": "મદદ અને સપોર્ટ",
+    "appLanguage": "ભાષા"
+  },
+  "rider": {
+    "loginTitle": "રાઇડર પાર્ટનર સાઇન ઇન",
+    "loginSubtitle": "ઑનલાઇન થવા માટે તમારો નોંધાયેલ મોબાઇલ નંબર દાખલ કરો",
+    "home": "હોમ",
+    "earnings": "કમાણી",
+    "wallet": "વૉલેટ",
+    "kyc": "KYC અને દસ્તાવેજો",
+    "support": "સપોર્ટ",
+    "goOnline": "ઑનલાઇન જાઓ",
+    "goOffline": "ઑફલાઇન જાઓ"
+  },
+  "admin": {
+    "dashboard": "ડેશબોર્ડ",
+    "liveRides": "લાઇવ રાઇડ્સ",
+    "riders": "રાઇડર્સ",
+    "customers": "ગ્રાહકો",
+    "parcels": "પાર્સલ",
+    "settings": "સેટિંગ્સ",
+    "language": "ભાષા"
+  }
+}

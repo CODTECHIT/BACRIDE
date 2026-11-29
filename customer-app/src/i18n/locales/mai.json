@@ -1,0 +1,17 @@
+{
+  "common": {
+    "back": "पाछाँ",
+    "close": "बन्द करू",
+    "cancel": "रद्द करू",
+    "continue": "आगाँ बढ़ू",
+    "language": "भाषा"
+  },
+  "language": {
+    "title": "भाषा चुनू",
+    "subtitle": "22 भारतीय भाषा आ अंग्रेजी"
+  },
+  "account": {
+    "title": "हमर खाता",
+    "appLanguage": "भाषा"
+  }
+}

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, CaretDown, ShieldCheck } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { LanguageChip, LanguageSelectorModal } from '../components/LanguageSelectorModal';
 import type { RiderRouteName } from '../navigation/types';
 
 const IndiaFlagIcon: React.FC = () => (
@@ -34,19 +36,24 @@ const GoogleLogoIcon: React.FC = () => (
 );
 
 export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void }> = ({ onNavigate }) => {
+  const { t } = useTranslation();
   const [phone, setPhone] = useState('97034 56789');
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [otp, setOtp] = useState(['1', '8', '6', '4']);
+  const [langOpen, setLangOpen] = useState(false);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-white relative overflow-hidden">
+      <div className="absolute top-5 right-5 z-20">
+        <LanguageChip onClick={() => setLangOpen(true)} />
+      </div>
       {/* Subtle top-left back button only during OTP step */}
       {step === 'otp' && (
         <button
           type="button"
           onClick={() => setStep('phone')}
           className="absolute top-5 left-5 z-20 p-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-900 cursor-pointer transition-colors"
-          aria-label="Back to phone number"
+          aria-label={t('common.back')}
         >
           <ArrowLeft size={20} weight="bold" />
         </button>
@@ -66,10 +73,10 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
         {/* Heading & Subtitle */}
         <div className="mt-6 text-center">
           <h1 className="font-display text-[26px] font-extrabold text-[#111318] tracking-tight leading-tight">
-            {step === 'phone' ? 'Welcome Rider 👋' : 'Verify OTP 👋'}
+            {step === 'phone' ? t('rider.loginTitle') : t('rider.verifyOtpTitle')}
           </h1>
           <p className="mt-1.5 text-[15px] text-gray-500 font-medium">
-            {step === 'phone' ? 'Login to start earning' : `Enter 4-digit code sent to +91 ${phone}`}
+            {step === 'phone' ? t('rider.loginSubtitle') : t('login.otpSent', { phone })}
           </p>
         </div>
 
@@ -88,7 +95,7 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="97034 56789"
-                aria-label="Mobile number"
+                aria-label={t('login.mobileNumber')}
                 className="flex-1 min-w-0 text-[16px] font-semibold text-[#111318] placeholder:text-gray-400 bg-transparent focus:outline-none"
               />
             </label>
@@ -99,14 +106,14 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
               onClick={() => setStep('otp')}
               className="w-full h-14 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] active:scale-[0.99] text-[#111318] font-bold text-[16px] flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(255,174,46,0.35)] transition-all cursor-pointer"
             >
-              <span>Send OTP</span>
+              <span>{t('login.sendOtp')}</span>
               <ArrowRight size={19} weight="bold" />
             </button>
 
             {/* Or divider */}
             <div className="flex items-center gap-3 py-1">
               <span className="flex-1 h-px bg-gray-200" />
-              <span className="text-sm font-medium text-gray-500">or</span>
+              <span className="text-sm font-medium text-gray-500">{t('rider.or')}</span>
               <span className="flex-1 h-px bg-gray-200" />
             </div>
 
@@ -117,7 +124,7 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
               className="w-full h-14 rounded-full border border-gray-200 bg-white hover:bg-gray-50 active:scale-[0.99] text-[#111318] font-semibold text-[15px] flex items-center justify-center gap-3 shadow-[0_2px_10px_rgba(17,19,24,0.04)] transition-all cursor-pointer"
             >
               <GoogleLogoIcon />
-              <span>Continue with Google</span>
+              <span>{t('rider.continueWithGoogle')}</span>
             </button>
           </div>
         ) : (
@@ -147,7 +154,7 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
               className="w-full h-14 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] active:scale-[0.99] text-[#111318] font-bold text-[16px] flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(255,174,46,0.35)] transition-all cursor-pointer"
             >
               <ShieldCheck size={19} weight="bold" />
-              <span>Verify &amp; Continue</span>
+              <span>{t('login.verifyContinue')}</span>
             </button>
 
             <button
@@ -155,7 +162,7 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
               onClick={() => onNavigate('Kyc')}
               className="w-full h-12 rounded-full border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 cursor-pointer transition-colors"
             >
-              Complete KYC / Profile
+              {t('rider.completeKyc')}
             </button>
           </div>
         )}
@@ -187,6 +194,7 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
           />
         </svg>
       </div>
+      <LanguageSelectorModal open={langOpen} onClose={() => setLangOpen(false)} />
     </div>
   );
 };

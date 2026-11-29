@@ -1,0 +1,98 @@
+{
+  "common": {
+    "back": "பின்",
+    "close": "மூடு",
+    "cancel": "ரத்து செய்",
+    "confirm": "உறுதி செய்",
+    "continue": "தொடரவும்",
+    "language": "மொழி",
+    "logout": "வெளியேறு",
+    "settings": "அமைப்புகள்",
+    "earnAmount": "₹{{amount}} சம்பாதிக்கவும்"
+  },
+  "language": {
+    "title": "மொழியைத் தேர்ந்தெடுக்கவும்",
+    "subtitle": "22 இந்திய மொழிகள் & ஆங்கிலம்",
+    "searchPlaceholder": "தமிழ், இந்தி, தெலுங்கு தேடுங்கள்...",
+    "noResults": "மொழி கிடைக்கவில்லை"
+  },
+  "nav": {
+    "ride": "பயணம்",
+    "parcel": "பார்சல்",
+    "autoPool": "ஆட்டோ பூல்",
+    "profile": "சுயவிவரம்"
+  },
+  "drawer": {
+    "home": "முகப்பு",
+    "chooseRide": "பயணத்தைத் தேர்ந்தெடுக்கவும்",
+    "parcelDelivery": "பார்சல் டெலிவரி",
+    "history": "பயண & பார்சல் வரலாறு",
+    "savedPlaces": "சேமித்த இடங்கள்",
+    "notifications": "அறிவிப்புகள்",
+    "support": "உதவி & ஆதரவு",
+    "account": "என் கணக்கு",
+    "changeLanguage": "செயலி மொழி"
+  },
+  "login": {
+    "signInTitle": "மொபைல் எண்ணுடன் உள்நுழையவும்",
+    "verifyOtpTitle": "OTP சரிபார்க்கவும்",
+    "signInSubtitle": "தொடர உங்கள் 10-இலக்க மொபைல் எண்ணை உள்ளிடவும்",
+    "otpSent": "+91 {{phone}} க்கு 4-இலக்க குறியீடு அனுப்பப்பட்டது",
+    "mobileNumber": "மொபைல் எண்",
+    "sendOtp": "OTP அனுப்பு",
+    "orContinueWith": "அல்லது இதன் மூலம் தொடரவும்",
+    "google": "Google",
+    "appleId": "Apple ID",
+    "verifyContinue": "சரிபார்த்து தொடரவும்",
+    "didntReceive": "குறியீடு வரவில்லையா?",
+    "resendOtp": "OTP மீண்டும் அனுப்பு",
+    "termsNotice": "தொடர்வதன் மூலம், Bacride சேவை விதிமுறைகள் மற்றும் தனியுரிமைக் கொள்கையை ஏற்கிறீர்கள்."
+  },
+  "account": {
+    "title": "என் கணக்கு",
+    "wallet": "Bacride வாலட்",
+    "addMoney": "பணம் சேர்க்க +",
+    "recentRides": "சமீபத்திய பயணங்கள்",
+    "savedPlaces": "சேமித்த இடங்கள்",
+    "referralRewards": "பரிந்துரை வெகுமதிகள்",
+    "supportHelp": "உதவி",
+    "rideHistory": "பயண வரலாறு",
+    "parcelHistory": "பார்சல் வரலாறு",
+    "referralAndRewards": "பரிந்துரை & வெகுமதிகள்",
+    "profileDetails": "சுயவிவர விவரங்கள்",
+    "helpAndSupport": "உதவி & ஆதரவு",
+    "appLanguage": "மொழி"
+  },
+  "rider": {
+    "loginTitle": "வரவேற்கிறோம் ரைடர் 👋",
+    "verifyOtpTitle": "OTP சரிபார்க்கவும் 👋",
+    "loginSubtitle": "சம்பாதிக்கத் தொடங்க உள்நுழையவும்",
+    "or": "அல்லது",
+    "continueWithGoogle": "Google மூலம் தொடரவும்",
+    "completeKyc": "KYC / சுயவிவரத்தை முடிக்கவும்",
+    "home": "முகப்பு",
+    "trips": "பயணங்கள்",
+    "earnings": "வருமானம்",
+    "wallet": "வாலட்",
+    "profile": "சுயவிவரம்",
+    "partnerHome": "பார்ட்னர் முகப்பு",
+    "selectTripType": "பயண வகையைத் தேர்ந்தெடுக்கவும்",
+    "incomingRequests": "வரும் கோரிக்கைகள்",
+    "activeTrip": "செயலில் உள்ள பயணம்",
+    "earningsWallet": "வருமானம் & வாலட்",
+    "registrationKyc": "பதிவு & KYC",
+    "tripHistory": "பயண வரலாறு",
+    "supportSos": "ஆதரவு & SOS",
+    "goOnline": "ஆன்லைன் செல்",
+    "goOffline": "ஆஃப்லைன் செல்"
+  },
+  "admin": {
+    "dashboard": "டாஷ்போர்டு",
+    "liveRides": "நேரடி பயணங்கள்",
+    "riders": "ரைடர்கள்",
+    "customers": "வாடிக்கையாளர்கள்",
+    "parcels": "பார்சல்கள்",
+    "settings": "அமைப்புகள்",
+    "language": "மொழி"
+  }
+}

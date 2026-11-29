@@ -1,0 +1,86 @@
+{
+  "common": {
+    "back": "പിന്നിലേക്ക്",
+    "close": "അടയ്ക്കുക",
+    "cancel": "റദ്ദാക്കുക",
+    "confirm": "സ്ഥിരീകരിക്കുക",
+    "continue": "തുടരുക",
+    "language": "ഭാഷ",
+    "logout": "ലോഗ് ഔട്ട്",
+    "settings": "ക്രമീകരണങ്ങൾ",
+    "earnAmount": "₹{{amount}} നേടുക"
+  },
+  "language": {
+    "title": "ഭാഷ തിരഞ്ഞെടുക്കുക",
+    "subtitle": "22 ഇന്ത്യൻ ഭാഷകളും ഇംഗ്ലീഷും",
+    "searchPlaceholder": "മലയാളം, ഹിന്ദി, തമിഴ് തിരയുക...",
+    "noResults": "ഭാഷ കണ്ടെത്തിയില്ല"
+  },
+  "nav": {
+    "ride": "റൈഡ്",
+    "parcel": "പാർസൽ",
+    "autoPool": "ഓട്ടോ പൂൾ",
+    "profile": "പ്രൊഫൈൽ"
+  },
+  "drawer": {
+    "home": "ഹോം",
+    "chooseRide": "റൈഡ് തിരഞ്ഞെടുക്കുക",
+    "parcelDelivery": "പാർസൽ ഡെലിവറി",
+    "history": "റൈഡ് & പാർസൽ ചരിത്രം",
+    "savedPlaces": "സേവ് ചെയ്ത സ്ഥലങ്ങൾ",
+    "notifications": "അറിയിപ്പുകൾ",
+    "support": "സഹായവും പിന്തുണയും",
+    "account": "എന്റെ അക്കൗണ്ട്",
+    "changeLanguage": "ആപ്പ് ഭാഷ"
+  },
+  "login": {
+    "signInTitle": "മൊബൈൽ നമ്പർ ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക",
+    "verifyOtpTitle": "OTP പരിശോധിക്കുക",
+    "signInSubtitle": "തുടരാൻ നിങ്ങളുടെ 10-അക്ക മൊബൈൽ നമ്പർ നൽകുക",
+    "otpSent": "+91 {{phone}} എന്നതിലേക്ക് 4-അക്ക കോഡ് അയച്ചു",
+    "mobileNumber": "മൊബൈൽ നമ്പർ",
+    "sendOtp": "OTP അയയ്ക്കുക",
+    "orContinueWith": "അല്ലെങ്കിൽ ഇതുവഴി തുടരുക",
+    "google": "Google",
+    "appleId": "Apple ID",
+    "verifyContinue": "പരിശോധിച്ച് തുടരുക",
+    "didntReceive": "കോഡ് ലഭിച്ചില്ലേ?",
+    "resendOtp": "OTP വീണ്ടും അയയ്ക്കുക",
+    "termsNotice": "തുടരുന്നതിലൂടെ, Bacride സേവന നിബന്ധനകളും സ്വകാര്യതാ നയവും നിങ്ങൾ അംഗീകരിക്കുന്നു."
+  },
+  "account": {
+    "title": "എന്റെ അക്കൗണ്ട്",
+    "wallet": "Bacride വാലറ്റ്",
+    "addMoney": "പണം ചേർക്കുക +",
+    "recentRides": "സമീപകാല റൈഡുകൾ",
+    "savedPlaces": "സേവ് ചെയ്ത സ്ഥലങ്ങൾ",
+    "referralRewards": "റഫറൽ റിവാർഡുകൾ",
+    "supportHelp": "സഹായം",
+    "rideHistory": "റൈഡ് ചരിത്രം",
+    "parcelHistory": "പാർസൽ ചരിത്രം",
+    "referralAndRewards": "റഫറലും റിവാർഡുകളും",
+    "profileDetails": "പ്രൊഫൈൽ വിവരങ്ങൾ",
+    "helpAndSupport": "സഹായവും പിന്തുണയും",
+    "appLanguage": "ഭാഷ"
+  },
+  "rider": {
+    "loginTitle": "റൈഡർ പാർട്ണർ സൈൻ ഇൻ",
+    "loginSubtitle": "ഓൺലൈൻ ആകാൻ രജിസ്റ്റർ ചെയ്ത മൊബൈൽ നമ്പർ നൽകുക",
+    "home": "ഹോം",
+    "earnings": "വരുമാനം",
+    "wallet": "വാലറ്റ്",
+    "kyc": "KYC & രേഖകൾ",
+    "support": "പിന്തുണ",
+    "goOnline": "ഓൺലൈൻ പോകുക",
+    "goOffline": "ഓഫ്‌ലൈൻ പോകുക"
+  },
+  "admin": {
+    "dashboard": "ഡാഷ്ബോർഡ്",
+    "liveRides": "ലൈവ് റൈഡുകൾ",
+    "riders": "റൈഡർമാർ",
+    "customers": "ഉപഭോക്താക്കൾ",
+    "parcels": "പാർസലുകൾ",
+    "settings": "ക്രമീകരണങ്ങൾ",
+    "language": "ഭാഷ"
+  }
+}

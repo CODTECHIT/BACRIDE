@@ -1,0 +1,16 @@
+{
+  "common": {
+    "back": "फाटीं",
+    "close": "बंद करात",
+    "continue": "मुखार वचचें",
+    "language": "भास"
+  },
+  "language": {
+    "title": "भास निवडात",
+    "subtitle": "२२ भारतीय भासो आनी इंग्लीश"
+  },
+  "account": {
+    "title": "म्हजें खातें",
+    "appLanguage": "भास"
+  }
+}

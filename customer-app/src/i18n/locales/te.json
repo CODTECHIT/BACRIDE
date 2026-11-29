@@ -1,0 +1,98 @@
+{
+  "common": {
+    "back": "వెనుకకు",
+    "close": "మూసివేయండి",
+    "cancel": "రద్దు చేయండి",
+    "confirm": "నిర్ధారించండి",
+    "continue": "కొనసాగించండి",
+    "language": "భాష",
+    "logout": "లాగ్ అవుట్",
+    "settings": "సెట్టింగ్‌లు",
+    "earnAmount": "₹{{amount}} సంపాదించండి"
+  },
+  "language": {
+    "title": "భాషను ఎంచుకోండి",
+    "subtitle": "22 భారతీయ భాషలు & ఆంగ్లం",
+    "searchPlaceholder": "హిందీ, తెలుగు, తమిళం వెతకండి...",
+    "noResults": "భాష కనుగొనబడలేదు"
+  },
+  "nav": {
+    "ride": "రైడ్",
+    "parcel": "పార్సెల్",
+    "autoPool": "ఆటో పూల్",
+    "profile": "ప్రొఫైల్"
+  },
+  "drawer": {
+    "home": "హోమ్",
+    "chooseRide": "రైడ్ ఎంచుకోండి",
+    "parcelDelivery": "పార్సెల్ డెలివరీ",
+    "history": "రైడ్ & పార్సెల్ చరిత్ర",
+    "savedPlaces": "సేవ్ చేసిన స్థలాలు",
+    "notifications": "నోటిఫికేషన్లు",
+    "support": "సహాయం & మద్దతు",
+    "account": "నా ఖాతా",
+    "changeLanguage": "యాప్ భాష"
+  },
+  "login": {
+    "signInTitle": "మొబైల్ నంబర్‌తో సైన్ ఇన్ చేయండి",
+    "verifyOtpTitle": "OTP నిర్ధారించండి",
+    "signInSubtitle": "కొనసాగించడానికి మీ 10-అంకెల మొబైల్ నంబర్ నమోదు చేయండి",
+    "otpSent": "+91 {{phone}} కు 4-అంకెల కోడ్ పంపబడింది",
+    "mobileNumber": "మొబైల్ నంబర్",
+    "sendOtp": "OTP పంపండి",
+    "orContinueWith": "లేదా దీనితో కొనసాగండి",
+    "google": "Google",
+    "appleId": "Apple ID",
+    "verifyContinue": "నిర్ధారించి కొనసాగించండి",
+    "didntReceive": "కోడ్ రాలేదా?",
+    "resendOtp": "OTP మళ్లీ పంపండి",
+    "termsNotice": "కొనసాగించడం ద్వారా, మీరు Bacride సేవా నిబంధనలు మరియు గోప్యతా విధానానికి అంగీకరిస్తున్నారు."
+  },
+  "account": {
+    "title": "నా ఖాతా",
+    "wallet": "Bacride వాలెట్",
+    "addMoney": "డబ్బు జోడించండి +",
+    "recentRides": "ఇటీవలి రైడ్‌లు",
+    "savedPlaces": "సేవ్ చేసిన స్థలాలు",
+    "referralRewards": "రిఫరల్ రివార్డులు",
+    "supportHelp": "సహాయం",
+    "rideHistory": "రైడ్ చరిత్ర",
+    "parcelHistory": "పార్సెల్ చరిత్ర",
+    "referralAndRewards": "రిఫరల్ & రివార్డులు",
+    "profileDetails": "ప్రొఫైల్ వివరాలు",
+    "helpAndSupport": "సహాయం & మద్దతు",
+    "appLanguage": "భాష"
+  },
+  "rider": {
+    "loginTitle": "స్వాగతం రైడర్ 👋",
+    "verifyOtpTitle": "OTP నిర్ధారించండి 👋",
+    "loginSubtitle": "సంపాదన ప్రారంభించడానికి లాగిన్ చేయండి",
+    "or": "లేదా",
+    "continueWithGoogle": "Google తో కొనసాగండి",
+    "completeKyc": "KYC / ప్రొఫైల్ పూర్తి చేయండి",
+    "home": "హోమ్",
+    "trips": "ట్రిప్స్",
+    "earnings": "సంపాదన",
+    "wallet": "వాలెట్",
+    "profile": "ప్రొఫైల్",
+    "partnerHome": "పార్ట్‌నర్ హోమ్",
+    "selectTripType": "ట్రిప్ రకం ఎంచుకోండి",
+    "incomingRequests": "వచ్చే అభ్యర్థనలు",
+    "activeTrip": "యాక్టివ్ ట్రిప్",
+    "earningsWallet": "సంపాదన & వాలెట్",
+    "registrationKyc": "నమోదు & KYC",
+    "tripHistory": "ట్రిప్ చరిత్ర",
+    "supportSos": "మద్దతు & SOS",
+    "goOnline": "ఆన్‌లైన్ వెళ్ళండి",
+    "goOffline": "ఆఫ్‌లైన్ వెళ్ళండి"
+  },
+  "admin": {
+    "dashboard": "డాష్‌బోర్డ్",
+    "liveRides": "లైవ్ రైడ్‌లు",
+    "riders": "రైడర్లు",
+    "customers": "కస్టమర్లు",
+    "parcels": "పార్సెల్స్",
+    "settings": "సెట్టింగ్‌లు",
+    "language": "భాష"
+  }
+}

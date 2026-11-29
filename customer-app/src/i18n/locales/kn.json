@@ -1,0 +1,86 @@
+{
+  "common": {
+    "back": "ಹಿಂದೆ",
+    "close": "ಮುಚ್ಚಿ",
+    "cancel": "ರದ್ದುಮಾಡಿ",
+    "confirm": "ದೃಢೀಕರಿಸಿ",
+    "continue": "ಮುಂದುವರಿಸಿ",
+    "language": "ಭಾಷೆ",
+    "logout": "ಲಾಗ್ ಔಟ್",
+    "settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+    "earnAmount": "₹{{amount}} ಗಳಿಸಿ"
+  },
+  "language": {
+    "title": "ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+    "subtitle": "22 ಭಾರತೀಯ ಭಾಷೆಗಳು ಮತ್ತು ಇಂಗ್ಲಿಷ್",
+    "searchPlaceholder": "ಕನ್ನಡ, ಹಿಂದಿ, ತೆಲುಗು ಹುಡುಕಿ...",
+    "noResults": "ಯಾವುದೇ ಭಾಷೆ ಕಂಡುಬಂದಿಲ್ಲ"
+  },
+  "nav": {
+    "ride": "ರೈಡ್",
+    "parcel": "ಪಾರ್ಸೆಲ್",
+    "autoPool": "ಆಟೋ ಪೂಲ್",
+    "profile": "ಪ್ರೊಫೈಲ್"
+  },
+  "drawer": {
+    "home": "ಹೋಮ್",
+    "chooseRide": "ರೈಡ್ ಆಯ್ಕೆಮಾಡಿ",
+    "parcelDelivery": "ಪಾರ್ಸೆಲ್ ಡೆಲಿವರಿ",
+    "history": "ರೈಡ್ ಮತ್ತು ಪಾರ್ಸೆಲ್ ಇತಿಹಾಸ",
+    "savedPlaces": "ಉಳಿಸಿದ ಸ್ಥಳಗಳು",
+    "notifications": "ಅಧಿಸೂಚನೆಗಳು",
+    "support": "ಸಹಾಯ ಮತ್ತು ಬೆಂಬಲ",
+    "account": "ನನ್ನ ಖಾತೆ",
+    "changeLanguage": "ಆ್ಯಪ್ ಭಾಷೆ"
+  },
+  "login": {
+    "signInTitle": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+    "verifyOtpTitle": "OTP ಪರಿಶೀಲಿಸಿ",
+    "signInSubtitle": "ಮುಂದುವರಿಸಲು ನಿಮ್ಮ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ",
+    "otpSent": "+91 {{phone}} ಗೆ 4-ಅಂಕಿಯ ಕೋಡ್ ಕಳುಹಿಸಲಾಗಿದೆ",
+    "mobileNumber": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+    "sendOtp": "OTP ಕಳುಹಿಸಿ",
+    "orContinueWith": "ಅಥವಾ ಇದರೊಂದಿಗೆ ಮುಂದುವರಿಸಿ",
+    "google": "Google",
+    "appleId": "Apple ID",
+    "verifyContinue": "ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮುಂದುವರಿಸಿ",
+    "didntReceive": "ಕೋಡ್ ಬಂದಿಲ್ಲವೇ?",
+    "resendOtp": "OTP ಮರುಕಳುಹಿಸಿ",
+    "termsNotice": "ಮುಂದುವರಿಸುವ ಮೂಲಕ, ನೀವು Bacride ನ ಸೇವಾ ನಿಯಮಗಳು ಮತ್ತು ಗೌಪ್ಯತಾ ನೀತಿಗೆ ಸಮ್ಮತಿಸುತ್ತೀರಿ."
+  },
+  "account": {
+    "title": "ನನ್ನ ಖಾತೆ",
+    "wallet": "Bacride ವ್ಯಾಲೆಟ್",
+    "addMoney": "ಹಣ ಸೇರಿಸಿ +",
+    "recentRides": "ಇತ್ತೀಚಿನ ರೈಡ್‌ಗಳು",
+    "savedPlaces": "ಉಳಿಸಿದ ಸ್ಥಳಗಳು",
+    "referralRewards": "ರೆಫರಲ್ ಬಹುಮಾನಗಳು",
+    "supportHelp": "ಸಹಾಯ",
+    "rideHistory": "ರೈಡ್ ಇತಿಹಾಸ",
+    "parcelHistory": "ಪಾರ್ಸೆಲ್ ಇತಿಹಾಸ",
+    "referralAndRewards": "ರೆಫರಲ್ ಮತ್ತು ಬಹುಮಾನಗಳು",
+    "profileDetails": "ಪ್ರೊಫೈಲ್ ವಿವರಗಳು",
+    "helpAndSupport": "ಸಹಾಯ ಮತ್ತು ಬೆಂಬಲ",
+    "appLanguage": "ಭಾಷೆ"
+  },
+  "rider": {
+    "loginTitle": "ರೈಡರ್ ಪಾಲುದಾರ ಸೈನ್ ಇನ್",
+    "loginSubtitle": "ಆನ್‌ಲೈನ್ ಹೋಗಲು ನಿಮ್ಮ ನೋಂದಾಯಿತ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ",
+    "home": "ಹೋಮ್",
+    "earnings": "ಗಳಿಕೆ",
+    "wallet": "ವ್ಯಾಲೆಟ್",
+    "kyc": "KYC ಮತ್ತು ದಾಖಲೆಗಳು",
+    "support": "ಬೆಂಬಲ",
+    "goOnline": "ಆನ್‌ಲೈನ್ ಹೋಗಿ",
+    "goOffline": "ಆಫ್‌ಲೈನ್ ಹೋಗಿ"
+  },
+  "admin": {
+    "dashboard": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+    "liveRides": "ಲೈವ್ ರೈಡ್‌ಗಳು",
+    "riders": "ರೈಡರ್‌ಗಳು",
+    "customers": "ಗ್ರಾಹಕರು",
+    "parcels": "ಪಾರ್ಸೆಲ್‌ಗಳು",
+    "settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+    "language": "ಭಾಷೆ"
+  }
+}

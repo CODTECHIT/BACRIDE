@@ -1,0 +1,16 @@
+{
+  "common": {
+    "back": "पृष्ठतः",
+    "close": "पिदधातु",
+    "continue": "अनुवर्तताम्",
+    "language": "भाषा"
+  },
+  "language": {
+    "title": "भाषां चिनोतु",
+    "subtitle": "२२ भारतीयाः भाषाः आङ्ग्लभाषा च"
+  },
+  "account": {
+    "title": "मम खाता",
+    "appLanguage": "भाषा"
+  }
+}

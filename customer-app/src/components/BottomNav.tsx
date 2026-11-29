@@ -1,5 +1,6 @@
 import React from 'react';
 import { House, Package, User, UsersThree } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import type { CustomerRouteName } from '../navigation/types';
 
 export type CustomerNavTab = 'Ride' | 'Parcel' | 'AutoPool' | 'Profile';
@@ -8,11 +9,12 @@ export const CustomerBottomNav: React.FC<{
   activeTab: CustomerNavTab;
   onSelectTab: (tab: CustomerNavTab, targetRoute: CustomerRouteName) => void;
 }> = ({ activeTab, onSelectTab }) => {
+  const { t } = useTranslation();
   const tabs = [
-    { id: 'Ride' as const, label: 'Ride', icon: House, route: 'Home' as CustomerRouteName },
-    { id: 'Parcel' as const, label: 'Parcel', icon: Package, route: 'Parcel' as CustomerRouteName },
-    { id: 'AutoPool' as const, label: 'Auto Pool', icon: UsersThree, route: 'AutoPool' as CustomerRouteName },
-    { id: 'Profile' as const, label: 'Profile', icon: User, route: 'Account' as CustomerRouteName },
+    { id: 'Ride' as const, label: t('nav.ride'), icon: House, route: 'Home' as CustomerRouteName },
+    { id: 'Parcel' as const, label: t('nav.parcel'), icon: Package, route: 'Parcel' as CustomerRouteName },
+    { id: 'AutoPool' as const, label: t('nav.autoPool'), icon: UsersThree, route: 'AutoPool' as CustomerRouteName },
+    { id: 'Profile' as const, label: t('nav.profile'), icon: User, route: 'Account' as CustomerRouteName },
   ];
 
   return (

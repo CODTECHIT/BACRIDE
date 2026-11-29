@@ -1,0 +1,31 @@
+{
+  "common": {
+    "back": "ପଛକୁ",
+    "close": "ବନ୍ଦ କରନ୍ତୁ",
+    "cancel": "ବାତିଲ୍",
+    "confirm": "ନିଶ୍ଚିତ କରନ୍ତୁ",
+    "continue": "ଜାରି ରଖନ୍ତୁ",
+    "language": "ଭାଷା",
+    "logout": "ଲଗ୍ ଆଉଟ୍",
+    "settings": "ସେଟିଂସ୍",
+    "earnAmount": "₹{{amount}} ରୋଜଗାର କରନ୍ତୁ"
+  },
+  "language": {
+    "title": "ଭାଷା ବାଛନ୍ତୁ",
+    "subtitle": "୨୨ଟି ଭାରତୀୟ ଭାଷା ଏବଂ ଇଂରାଜୀ",
+    "searchPlaceholder": "ଓଡ଼ିଆ, ହିନ୍ଦୀ, ବଙ୍ଗାଳୀ ଖୋଜନ୍ତୁ...",
+    "noResults": "କୌଣସି ଭାଷା ମିଳିଲା ନାହିଁ"
+  },
+  "nav": {
+    "ride": "ରାଇଡ୍",
+    "parcel": "ପାର୍ସଲ୍",
+    "autoPool": "ଅଟୋ ପୁଲ୍",
+    "profile": "ପ୍ରୋଫାଇଲ୍"
+  },
+  "account": {
+    "title": "ମୋ ଆକାଉଣ୍ଟ୍",
+    "wallet": "Bacride ୱାଲେଟ୍",
+    "addMoney": "ଟଙ୍କା ଯୋଡ଼ନ୍ତୁ +",
+    "appLanguage": "ଭାଷା"
+  }
+}

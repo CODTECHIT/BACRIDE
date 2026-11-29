@@ -35,6 +35,7 @@ import {
 import { AdminCityMap } from './components/AdminCityMap';
 import { BacrideBadgeLogo, CharminarSkyline, RealisticVehicleIcon } from './components/BacrideIcons';
 import { BookingsDonut, RevenueChart } from './components/Charts';
+import { LanguageChip, LanguageSelectorModal } from './components/LanguageSelectorModal';
 import {
   ADMIN_KPIS,
   DEFAULT_FARE_CONFIGS,
@@ -100,6 +101,7 @@ const SIDEBAR_ITEMS: {
 
 export function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
   const [section, setSection] = useState<AdminSectionId>('dashboard');
   const [city, setCity] = useState('Hyderabad');
   const [dateRange, setDateRange] = useState<'Today' | 'This Week' | 'This Month' | 'Custom'>('Today');
@@ -288,6 +290,7 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <LanguageChip onClick={() => setLangOpen(true)} />
             <label className="hidden sm:flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-gray-800 cursor-pointer">
               <MapPin size={14} weight="duotone" className="text-amber-600" />
               <select
@@ -1311,6 +1314,8 @@ export function App() {
           </form>
         </div>
       </dialog>
+
+      <LanguageSelectorModal open={langOpen} onClose={() => setLangOpen(false)} />
     </div>
   );
 }

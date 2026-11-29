@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChartBar, ClipboardText, House, User, Wallet } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import type { RiderRouteName } from '../navigation/types';
 
 export type RiderBottomTab = 'Home' | 'Trips' | 'Earnings' | 'Wallet' | 'Profile';
@@ -8,12 +9,13 @@ export const RiderBottomNav: React.FC<{
   active: RiderBottomTab;
   onNavigate: (route: RiderRouteName) => void;
 }> = ({ active, onNavigate }) => {
+  const { t } = useTranslation();
   const tabs: { id: RiderBottomTab; label: string; icon: typeof House; target: RiderRouteName }[] = [
-    { id: 'Home', label: 'Home', icon: House, target: 'Home' },
-    { id: 'Trips', label: 'Trips', icon: ClipboardText, target: 'History' },
-    { id: 'Earnings', label: 'Earnings', icon: ChartBar, target: 'Earnings' },
-    { id: 'Wallet', label: 'Wallet', icon: Wallet, target: 'Wallet' },
-    { id: 'Profile', label: 'Profile', icon: User, target: 'Kyc' },
+    { id: 'Home', label: t('rider.home'), icon: House, target: 'Home' },
+    { id: 'Trips', label: t('rider.trips'), icon: ClipboardText, target: 'History' },
+    { id: 'Earnings', label: t('rider.earnings'), icon: ChartBar, target: 'Earnings' },
+    { id: 'Wallet', label: t('rider.wallet'), icon: Wallet, target: 'Wallet' },
+    { id: 'Profile', label: t('rider.profile'), icon: User, target: 'Kyc' },
   ];
 
   return (

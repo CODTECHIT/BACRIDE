@@ -1,0 +1,98 @@
+{
+  "common": {
+    "back": "ফিরুন",
+    "close": "বন্ধ করুন",
+    "cancel": "বাতিল",
+    "confirm": "নিশ্চিত করুন",
+    "continue": "এগিয়ে যান",
+    "language": "ভাষা",
+    "logout": "লগ আউট",
+    "settings": "সেটিংস",
+    "earnAmount": "₹{{amount}} আয় করুন"
+  },
+  "language": {
+    "title": "ভাষা বেছে নিন",
+    "subtitle": "২২টি ভারতীয় ভাষা ও ইংরেজি",
+    "searchPlaceholder": "বাংলা, হিন্দি, তামিল খুঁজুন...",
+    "noResults": "কোনো ভাষা পাওয়া যায়নি"
+  },
+  "nav": {
+    "ride": "রাইড",
+    "parcel": "পার্সেল",
+    "autoPool": "অটো পুল",
+    "profile": "প্রোফাইল"
+  },
+  "drawer": {
+    "home": "হোম",
+    "chooseRide": "রাইড বেছে নিন",
+    "parcelDelivery": "পার্সেল ডেলিভারি",
+    "history": "রাইড ও পার্সেল ইতিহাস",
+    "savedPlaces": "সংরক্ষিত স্থান",
+    "notifications": "বিজ্ঞপ্তি",
+    "support": "সহায়তা ও সমর্থন",
+    "account": "আমার অ্যাকাউন্ট",
+    "changeLanguage": "অ্যাপের ভাষা"
+  },
+  "login": {
+    "signInTitle": "মোবাইল নম্বর দিয়ে সাইন ইন করুন",
+    "verifyOtpTitle": "OTP যাচাই করুন",
+    "signInSubtitle": "এগিয়ে যেতে আপনার ১০-অঙ্কের মোবাইল নম্বর দিন",
+    "otpSent": "+91 {{phone}} নম্বরে ৪-অঙ্কের কোড পাঠানো হয়েছে",
+    "mobileNumber": "মোবাইল নম্বর",
+    "sendOtp": "OTP পাঠান",
+    "orContinueWith": "অথবা চালিয়ে যান",
+    "google": "Google",
+    "appleId": "Apple ID",
+    "verifyContinue": "যাচাই করে এগিয়ে যান",
+    "didntReceive": "কোড পাননি?",
+    "resendOtp": "পুনরায় OTP পাঠান",
+    "termsNotice": "এগিয়ে যাওয়ার মাধ্যমে আপনি Bacride-এর শর্তাবলী এবং গোপনীয়তা নীতিতে সম্মত হচ্ছেন।"
+  },
+  "account": {
+    "title": "আমার অ্যাকাউন্ট",
+    "wallet": "Bacride ওয়ালেট",
+    "addMoney": "টাকা যোগ করুন +",
+    "recentRides": "সাম্প্রতিক রাইড",
+    "savedPlaces": "সংরক্ষিত স্থান",
+    "referralRewards": "রেফারেল পুরস্কার",
+    "supportHelp": "সহায়তা",
+    "rideHistory": "রাইডের ইতিহাস",
+    "parcelHistory": "পার্সেলের ইতিহাস",
+    "referralAndRewards": "রেফারেল ও পুরস্কার",
+    "profileDetails": "প্রোফাইল বিবরণ",
+    "helpAndSupport": "সহায়তা ও সমর্থন",
+    "appLanguage": "ভাষা"
+  },
+  "rider": {
+    "loginTitle": "স্বাগতম রাইডার 👋",
+    "verifyOtpTitle": "OTP যাচাই করুন 👋",
+    "loginSubtitle": "আয় শুরু করতে লগইন করুন",
+    "or": "অথবা",
+    "continueWithGoogle": "Google দিয়ে চালিয়ে যান",
+    "completeKyc": "KYC / প্রোফাইল সম্পূর্ণ করুন",
+    "home": "হোম",
+    "trips": "ট্রিপ",
+    "earnings": "আয়",
+    "wallet": "ওয়ালেট",
+    "profile": "প্রোফাইল",
+    "partnerHome": "পার্টনার হোম",
+    "selectTripType": "ট্রিপের ধরন বেছে নিন",
+    "incomingRequests": "আগত অনুরোধ",
+    "activeTrip": "সক্রিয় ট্রিপ",
+    "earningsWallet": "আয় ও ওয়ালেট",
+    "registrationKyc": "নিবন্ধন ও KYC",
+    "tripHistory": "ট্রিপ ইতিহাস",
+    "supportSos": "সহায়তা ও SOS",
+    "goOnline": "অনলাইন যান",
+    "goOffline": "অফলাইন যান"
+  },
+  "admin": {
+    "dashboard": "ড্যাশবোর্ড",
+    "liveRides": "লাইভ রাইড",
+    "riders": "রাইডার",
+    "customers": "গ্রাহক",
+    "parcels": "পার্সেল",
+    "settings": "সেটিংস",
+    "language": "ভাষা"
+  }
+}

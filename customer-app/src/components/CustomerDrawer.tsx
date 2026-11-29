@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Bell,
   Clock,
@@ -9,12 +9,16 @@ import {
   Package,
   SignOut,
   Star,
+  Translate,
   User,
   Wallet,
   X,
 } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { getLanguageOption } from '../i18n/languages';
 import type { CustomerRouteName } from '../navigation/types';
 import { BacrideDualScooterMark } from './BacrideIcons';
+import { LanguageSelectorModal } from './LanguageSelectorModal';
 
 export const CustomerDrawer: React.FC<{
   open: boolean;
@@ -23,17 +27,22 @@ export const CustomerDrawer: React.FC<{
   onClose: () => void;
   onNavigate: (route: CustomerRouteName) => void;
 }> = ({ open, activeRoute, walletBalance, onClose, onNavigate }) => {
+  const { t, i18n } = useTranslation();
+  const [langOpen, setLangOpen] = useState(false);
+
   if (!open) return null;
 
+  const currentLang = getLanguageOption(i18n.resolvedLanguage || i18n.language);
+
   const navItems: { label: string; icon: React.ElementType; target: CustomerRouteName }[] = [
-    { label: 'Home', icon: House, target: 'Home' },
-    { label: 'Choose a Ride', icon: Motorcycle, target: 'ChooseRide' },
-    { label: 'Parcel Delivery', icon: Package, target: 'Parcel' },
-    { label: 'Ride & Parcel History', icon: Clock, target: 'History' },
-    { label: 'Saved Places', icon: MapPin, target: 'SavedPlaces' },
-    { label: 'Notifications', icon: Bell, target: 'Notifications' },
-    { label: 'Help & Support', icon: Headset, target: 'Support' },
-    { label: 'My Account', icon: User, target: 'Account' },
+    { label: t('drawer.home'), icon: House, target: 'Home' },
+    { label: t('drawer.chooseRide'), icon: Motorcycle, target: 'ChooseRide' },
+    { label: t('drawer.parcelDelivery'), icon: Package, target: 'Parcel' },
+    { label: t('drawer.history'), icon: Clock, target: 'History' },
+    { label: t('drawer.savedPlaces'), icon: MapPin, target: 'SavedPlaces' },
+    { label: t('drawer.notifications'), icon: Bell, target: 'Notifications' },
+    { label: t('drawer.support'), icon: Headset, target: 'Support' },
+    { label: t('drawer.account'), icon: User, target: 'Account' },
   ];
 
   return (
@@ -109,6 +118,19 @@ export const CustomerDrawer: React.FC<{
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setLangOpen(true)}
+              className="w-full px-3 py-2.5 rounded-xl flex items-center justify-between text-xs font-bold text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+            >
+              <span className="flex items-center gap-3">
+                <Translate size={18} weight="duotone" className="text-amber-600" />
+                <span>{t('drawer.changeLanguage')}</span>
+              </span>
+              <span className="text-[11px] font-extrabold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+                {currentLang.nativeName}
+              </span>
+            </button>
           </div>
         </div>
 
@@ -123,12 +145,13 @@ export const CustomerDrawer: React.FC<{
             className="w-full px-3 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center gap-2 text-xs font-bold cursor-pointer"
           >
             <SignOut size={16} weight="bold" />
-            <span>Log Out</span>
+            <span>{t('common.logout')}</span>
           </button>
         </div>
       </div>
 
       <div className="flex-1" onClick={onClose} />
+      <LanguageSelectorModal open={langOpen} onClose={() => setLangOpen(false)} />
     </div>
   );
 };

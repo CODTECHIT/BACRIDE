@@ -1,0 +1,16 @@
+{
+  "common": {
+    "back": "पिच्छें",
+    "close": "बंद करो",
+    "continue": "अग्गें बदो",
+    "language": "भाशा"
+  },
+  "language": {
+    "title": "भाशा चुनो",
+    "subtitle": "22 भारतीय भाशां ते अंग्रेजी"
+  },
+  "account": {
+    "title": "मेरा खाता",
+    "appLanguage": "भाशा"
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "common": {
+    "back": "वापस",
+    "close": "बंद करें",
+    "cancel": "रद्द करें",
+    "confirm": "पुष्टि करें",
+    "continue": "जारी रखें",
+    "language": "भाषा",
+    "logout": "लॉग आउट",
+    "settings": "सेटिंग्स",
+    "earnAmount": "₹{{amount}} कमाएं"
+  },
+  "language": {
+    "title": "भाषा चुनें",
+    "subtitle": "22 भारतीय भाषाएं और अंग्रेज़ी",
+    "searchPlaceholder": "हिन्दी, तेलुगु, तमिल, बांग्ला खोजें...",
+    "noResults": "कोई भाषा नहीं मिली"
+  },
+  "nav": {
+    "ride": "राइड",
+    "parcel": "पार्सल",
+    "autoPool": "ऑटो पूल",
+    "profile": "प्रोफ़ाइल"
+  },
+  "drawer": {
+    "home": "होम",
+    "chooseRide": "राइड चुनें",
+    "parcelDelivery": "पार्सल डिलीवरी",
+    "history": "राइड और पार्सल इतिहास",
+    "savedPlaces": "सहेजे गए स्थान",
+    "notifications": "सूचनाएं",
+    "support": "सहायता और समर्थन",
+    "account": "मेरा खाता",
+    "changeLanguage": "ऐप भाषा"
+  },
+  "login": {
+    "signInTitle": "मोबाइल नंबर से साइन इन करें",
+    "verifyOtpTitle": "OTP सत्यापित करें",
+    "signInSubtitle": "जारी रखने के लिए अपना 10-अंकीय मोबाइल नंबर दर्ज करें",
+    "otpSent": "+91 {{phone}} पर 4-अंकीय कोड भेजा गया",
+    "mobileNumber": "मोबाइल नंबर",
+    "sendOtp": "OTP भेजें",
+    "orContinueWith": "या इसके साथ जारी रखें",
+    "google": "Google",
+    "appleId": "Apple ID",
+    "verifyContinue": "सत्यापित करें और जारी रखें",
+    "didntReceive": "कोड नहीं मिला?",
+    "resendOtp": "OTP पुनः भेजें",
+    "termsNotice": "जारी रखकर, आप Bacride की सेवा की शर्तों और गोपनीयता नीति से सहमत हैं।"
+  },
+  "account": {
+    "title": "मेरा खाता",
+    "wallet": "Bacride वॉलेट",
+    "addMoney": "पैसे जोड़ें +",
+    "recentRides": "हाल की राइड्स",
+    "savedPlaces": "सहेजे गए स्थान",
+    "referralRewards": "रेफरल पुरस्कार",
+    "supportHelp": "सहायता",
+    "rideHistory": "राइड इतिहास",
+    "parcelHistory": "पार्सल इतिहास",
+    "referralAndRewards": "रेफरल और पुरस्कार",
+    "profileDetails": "प्रोफ़ाइल विवरण",
+    "helpAndSupport": "सहायता और समर्थन",
+    "appLanguage": "भाषा"
+  },
+  "rider": {
+    "loginTitle": "स्वागत है राइडर 👋",
+    "verifyOtpTitle": "OTP सत्यापित करें 👋",
+    "loginSubtitle": "कमाई शुरू करने के लिए लॉगिन करें",
+    "or": "या",
+    "continueWithGoogle": "Google से जारी रखें",
+    "completeKyc": "KYC / प्रोफ़ाइल पूरा करें",
+    "home": "होम",
+    "trips": "ट्रिप्स",
+    "earnings": "कमाई",
+    "wallet": "वॉलेट",
+    "profile": "प्रोफ़ाइल",
+    "partnerHome": "पार्टनर होम",
+    "selectTripType": "ट्रिप प्रकार चुनें",
+    "incomingRequests": "आने वाले अनुरोध",
+    "activeTrip": "सक्रिय ट्रिप",
+    "earningsWallet": "कमाई और वॉलेट",
+    "registrationKyc": "पंजीकरण और KYC",
+    "tripHistory": "ट्रिप इतिहास",
+    "supportSos": "सहायता और SOS",
+    "goOnline": "ऑनलाइन जाएं",
+    "goOffline": "ऑफलाइन जाएं"
+  },
+  "admin": {
+    "dashboard": "डैशबोर्ड",
+    "liveRides": "लाइव राइड्स",
+    "riders": "राइडर्स",
+    "customers": "ग्राहक",
+    "parcels": "पार्सल",
+    "settings": "सेटिंग्स",
+    "language": "भाषा"
+  }
+}

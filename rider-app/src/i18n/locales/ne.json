@@ -1,0 +1,31 @@
+{
+  "common": {
+    "back": "पछाडि",
+    "close": "बन्द गर्नुहोस्",
+    "cancel": "रद्द गर्नुहोस्",
+    "confirm": "पुष्टि गर्नुहोस्",
+    "continue": "जारी राख्नुहोस्",
+    "language": "भाषा",
+    "logout": "लग आउट",
+    "settings": "सेटिङहरू",
+    "earnAmount": "₹{{amount}} कमाउनुहोस्"
+  },
+  "language": {
+    "title": "भाषा छान्नुहोस्",
+    "subtitle": "२२ भारतीय भाषा र अंग्रेजी",
+    "searchPlaceholder": "नेपाली, हिन्दी, बंगाली खोज्नुहोस्...",
+    "noResults": "कुनै भाषा भेटिएन"
+  },
+  "nav": {
+    "ride": "राइड",
+    "parcel": "पार्सल",
+    "autoPool": "अटो पुल",
+    "profile": "प्रोफाइल"
+  },
+  "account": {
+    "title": "मेरो खाता",
+    "wallet": "Bacride वालेट",
+    "addMoney": "पैसा थप्नुहोस् +",
+    "appLanguage": "भाषा"
+  }
+}

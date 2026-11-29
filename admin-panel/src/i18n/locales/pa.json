@@ -1,0 +1,86 @@
+{
+  "common": {
+    "back": "ਪਿੱਛੇ",
+    "close": "ਬੰਦ ਕਰੋ",
+    "cancel": "ਰੱਦ ਕਰੋ",
+    "confirm": "ਪੁਸ਼ਟੀ ਕਰੋ",
+    "continue": "ਜਾਰੀ ਰੱਖੋ",
+    "language": "ਭਾਸ਼ਾ",
+    "logout": "ਲੌਗ ਆਊਟ",
+    "settings": "ਸੈਟਿੰਗਾਂ",
+    "earnAmount": "₹{{amount}} ਕਮਾਓ"
+  },
+  "language": {
+    "title": "ਭਾਸ਼ਾ ਚੁਣੋ",
+    "subtitle": "22 ਭਾਰਤੀ ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਅੰਗਰੇਜ਼ੀ",
+    "searchPlaceholder": "ਪੰਜਾਬੀ, ਹਿੰਦੀ, ਤਮਿਲ ਖੋਜੋ...",
+    "noResults": "ਕੋਈ ਭਾਸ਼ਾ ਨਹੀਂ ਮਿਲੀ"
+  },
+  "nav": {
+    "ride": "ਰਾਈਡ",
+    "parcel": "ਪਾਰਸਲ",
+    "autoPool": "ਆਟੋ ਪੂਲ",
+    "profile": "ਪ੍ਰੋਫਾਈਲ"
+  },
+  "drawer": {
+    "home": "ਹੋਮ",
+    "chooseRide": "ਰਾਈਡ ਚੁਣੋ",
+    "parcelDelivery": "ਪਾਰਸਲ ਡਿਲੀਵਰੀ",
+    "history": "ਰਾਈਡ ਅਤੇ ਪਾਰਸਲ ਇਤਿਹਾਸ",
+    "savedPlaces": "ਸੰਭਾਲੇ ਗਏ ਸਥਾਨ",
+    "notifications": "ਸੂਚਨਾਵਾਂ",
+    "support": "ਮਦਦ ਅਤੇ ਸਹਾਇਤਾ",
+    "account": "ਮੇਰਾ ਖਾਤਾ",
+    "changeLanguage": "ਐਪ ਭਾਸ਼ਾ"
+  },
+  "login": {
+    "signInTitle": "ਮੋਬਾਈਲ ਨੰਬਰ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ",
+    "verifyOtpTitle": "OTP ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ",
+    "signInSubtitle": "ਜਾਰੀ ਰੱਖਣ ਲਈ ਆਪਣਾ 10-ਅੰਕਾਂ ਦਾ ਮੋਬਾਈਲ ਨੰਬਰ ਦਰਜ ਕਰੋ",
+    "otpSent": "+91 {{phone}} ਤੇ 4-ਅੰਕਾਂ ਦਾ ਕੋਡ ਭੇਜਿਆ ਗਿਆ",
+    "mobileNumber": "ਮੋਬਾਈਲ ਨੰਬਰ",
+    "sendOtp": "OTP ਭੇਜੋ",
+    "orContinueWith": "ਜਾਂ ਇਸ ਨਾਲ ਜਾਰੀ ਰੱਖੋ",
+    "google": "Google",
+    "appleId": "Apple ID",
+    "verifyContinue": "ਪੁਸ਼ਟੀ ਕਰੋ ਅਤੇ ਜਾਰੀ ਰੱਖੋ",
+    "didntReceive": "ਕੋਡ ਨਹੀਂ ਮਿਲਿਆ?",
+    "resendOtp": "OTP ਦੁਬਾਰਾ ਭੇਜੋ",
+    "termsNotice": "ਜਾਰੀ ਰੱਖ ਕੇ, ਤੁਸੀਂ Bacride ਦੀਆਂ ਸੇਵਾ ਦੀਆਂ ਸ਼ਰਤਾਂ ਅਤੇ ਗੋਪਨੀਯਤਾ ਨੀਤੀ ਨਾਲ ਸਹਿਮਤ ਹੁੰਦੇ ਹੋ।"
+  },
+  "account": {
+    "title": "ਮੇਰਾ ਖਾਤਾ",
+    "wallet": "Bacride ਵਾਲਿਟ",
+    "addMoney": "ਪੈਸੇ ਸ਼ਾਮਲ ਕਰੋ +",
+    "recentRides": "ਹਾਲੀਆ ਰਾਈਡਾਂ",
+    "savedPlaces": "ਸੰਭਾਲੇ ਗਏ ਸਥਾਨ",
+    "referralRewards": "ਰੈਫਰਲ ਇਨਾਮ",
+    "supportHelp": "ਮਦਦ",
+    "rideHistory": "ਰਾਈਡ ਇਤਿਹਾਸ",
+    "parcelHistory": "ਪਾਰਸਲ ਇਤਿਹਾਸ",
+    "referralAndRewards": "ਰੈਫਰਲ ਅਤੇ ਇਨਾਮ",
+    "profileDetails": "ਪ੍ਰੋਫਾਈਲ ਵੇਰਵੇ",
+    "helpAndSupport": "ਮਦਦ ਅਤੇ ਸਹਾਇਤਾ",
+    "appLanguage": "ਭਾਸ਼ਾ"
+  },
+  "rider": {
+    "loginTitle": "ਰਾਈਡਰ ਪਾਰਟਨਰ ਸਾਈਨ ਇਨ",
+    "loginSubtitle": "ਔਨਲਾਈਨ ਜਾਣ ਲਈ ਆਪਣਾ ਰਜਿਸਟਰਡ ਮੋਬਾਈਲ ਨੰਬਰ ਦਰਜ ਕਰੋ",
+    "home": "ਹੋਮ",
+    "earnings": "ਕਮਾਈ",
+    "wallet": "ਵਾਲਿਟ",
+    "kyc": "KYC ਅਤੇ ਦਸਤਾਵੇਜ਼",
+    "support": "ਸਹਾਇਤਾ",
+    "goOnline": "ਔਨਲਾਈਨ ਜਾਓ",
+    "goOffline": "ਔਫਲਾਈਨ ਜਾਓ"
+  },
+  "admin": {
+    "dashboard": "ਡੈਸ਼ਬੋਰਡ",
+    "liveRides": "ਲਾਈਵ ਰਾਈਡਾਂ",
+    "riders": "ਰਾਈਡਰ",
+    "customers": "ਗਾਹਕ",
+    "parcels": "ਪਾਰਸਲ",
+    "settings": "ਸੈਟਿੰਗਾਂ",
+    "language": "ਭਾਸ਼ਾ"
+  }
+}

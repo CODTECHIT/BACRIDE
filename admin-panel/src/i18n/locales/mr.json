@@ -1,0 +1,86 @@
+{
+  "common": {
+    "back": "मागे",
+    "close": "बंद करा",
+    "cancel": "रद्द करा",
+    "confirm": "निश्चित करा",
+    "continue": "पुढे जा",
+    "language": "भाषा",
+    "logout": "लॉग आउट",
+    "settings": "सेटिंग्ज",
+    "earnAmount": "₹{{amount}} कमवा"
+  },
+  "language": {
+    "title": "भाषा निवडा",
+    "subtitle": "२२ भारतीय भाषा आणि इंग्रजी",
+    "searchPlaceholder": "मराठी, हिंदी, तेलुगू शोधा...",
+    "noResults": "कोणतीही भाषा सापडली नाही"
+  },
+  "nav": {
+    "ride": "राईड",
+    "parcel": "पार्सल",
+    "autoPool": "ऑटो पूल",
+    "profile": "प्रोफाइल"
+  },
+  "drawer": {
+    "home": "होम",
+    "chooseRide": "राईड निवडा",
+    "parcelDelivery": "पार्सल डिलिव्हरी",
+    "history": "राईड आणि पार्सल इतिहास",
+    "savedPlaces": "जतन केलेली ठिकाणे",
+    "notifications": "सूचना",
+    "support": "मदत आणि सहाय्य",
+    "account": "माझे खाते",
+    "changeLanguage": "अॅप भाषा"
+  },
+  "login": {
+    "signInTitle": "मोबाईल नंबरने साइन इन करा",
+    "verifyOtpTitle": "OTP पडताळा",
+    "signInSubtitle": "पुढे जाण्यासाठी तुमचा १०-अंकी मोबाईल नंबर टाका",
+    "otpSent": "+91 {{phone}} वर ४-अंकी कोड पाठवला",
+    "mobileNumber": "मोबाईल नंबर",
+    "sendOtp": "OTP पाठवा",
+    "orContinueWith": "किंवा यासह पुढे जा",
+    "google": "Google",
+    "appleId": "Apple ID",
+    "verifyContinue": "पडताळा आणि पुढे जा",
+    "didntReceive": "कोड मिळाला नाही?",
+    "resendOtp": "OTP पुन्हा पाठवा",
+    "termsNotice": "पुढे जाऊन, तुम्ही Bacride च्या सेवा अटी आणि गोपनीयता धोरणाशी सहमत आहात."
+  },
+  "account": {
+    "title": "माझे खाते",
+    "wallet": "Bacride वॉलेट",
+    "addMoney": "पैसे जोडा +",
+    "recentRides": "अलीकडील राईड्स",
+    "savedPlaces": "जतन केलेली ठिकाणे",
+    "referralRewards": "रेफरल बक्षिसे",
+    "supportHelp": "मदत",
+    "rideHistory": "राईड इतिहास",
+    "parcelHistory": "पार्सल इतिहास",
+    "referralAndRewards": "रेफरल आणि बक्षिसे",
+    "profileDetails": "प्रोफाइल तपशील",
+    "helpAndSupport": "मदत आणि सहाय्य",
+    "appLanguage": "भाषा"
+  },
+  "rider": {
+    "loginTitle": "रायडर पार्टनर साइन इन",
+    "loginSubtitle": "ऑनलाइन येण्यासाठी तुमचा नोंदणीकृत मोबाईल नंबर टाका",
+    "home": "होम",
+    "earnings": "कमाई",
+    "wallet": "वॉलेट",
+    "kyc": "KYC आणि कागदपत्रे",
+    "support": "सहाय्य",
+    "goOnline": "ऑनलाइन जा",
+    "goOffline": "ऑफलाइन जा"
+  },
+  "admin": {
+    "dashboard": "डॅशबोर्ड",
+    "liveRides": "लाइव्ह राईड्स",
+    "riders": "रायडर्स",
+    "customers": "ग्राहक",
+    "parcels": "पार्सल्स",
+    "settings": "सेटिंग्ज",
+    "language": "भाषा"
+  }
+}

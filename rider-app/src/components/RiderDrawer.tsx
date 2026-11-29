@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Broadcast,
   Clock,
@@ -8,11 +8,15 @@ import {
   Motorcycle,
   SignOut,
   Star,
+  Translate,
   Wallet,
   X,
 } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { getLanguageOption } from '../i18n/languages';
 import type { RiderRouteName } from '../navigation/types';
 import { BacrideSoloScooterMark } from './BacrideIcons';
+import { LanguageSelectorModal } from './LanguageSelectorModal';
 
 export const RiderDrawer: React.FC<{
   open: boolean;
@@ -21,17 +25,22 @@ export const RiderDrawer: React.FC<{
   onClose: () => void;
   onNavigate: (route: RiderRouteName) => void;
 }> = ({ open, activeRoute, walletBalance, onClose, onNavigate }) => {
+  const { t, i18n } = useTranslation();
+  const [langOpen, setLangOpen] = useState(false);
+
   if (!open) return null;
 
+  const currentLang = getLanguageOption(i18n.resolvedLanguage || i18n.language);
+
   const navItems: { label: string; icon: React.ElementType; target: RiderRouteName }[] = [
-    { label: 'Partner Home', icon: House, target: 'Home' },
-    { label: 'Select Trip Type', icon: Motorcycle, target: 'SelectTripType' },
-    { label: 'Incoming Requests', icon: Broadcast, target: 'IncomingRequest' },
-    { label: 'Active Trip', icon: Motorcycle, target: 'OnTrip' },
-    { label: 'Earnings & Wallet', icon: Wallet, target: 'Earnings' },
-    { label: 'Registration & KYC', icon: IdentificationCard, target: 'Kyc' },
-    { label: 'Trip History', icon: Clock, target: 'History' },
-    { label: 'Support & SOS', icon: Headset, target: 'Support' },
+    { label: t('rider.partnerHome'), icon: House, target: 'Home' },
+    { label: t('rider.selectTripType'), icon: Motorcycle, target: 'SelectTripType' },
+    { label: t('rider.incomingRequests'), icon: Broadcast, target: 'IncomingRequest' },
+    { label: t('rider.activeTrip'), icon: Motorcycle, target: 'OnTrip' },
+    { label: t('rider.earningsWallet'), icon: Wallet, target: 'Earnings' },
+    { label: t('rider.registrationKyc'), icon: IdentificationCard, target: 'Kyc' },
+    { label: t('rider.tripHistory'), icon: Clock, target: 'History' },
+    { label: t('rider.supportSos'), icon: Headset, target: 'Support' },
   ];
 
   return (
@@ -105,6 +114,19 @@ export const RiderDrawer: React.FC<{
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setLangOpen(true)}
+              className="w-full px-3 py-2.5 rounded-xl flex items-center justify-between text-xs font-bold text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+            >
+              <span className="flex items-center gap-3">
+                <Translate size={18} weight="duotone" className="text-amber-600" />
+                <span>{t('drawer.changeLanguage')}</span>
+              </span>
+              <span className="text-[11px] font-extrabold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+                {currentLang.nativeName}
+              </span>
+            </button>
           </div>
         </div>
 
@@ -118,12 +140,13 @@ export const RiderDrawer: React.FC<{
             className="w-full px-3 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center gap-2 text-xs font-bold cursor-pointer"
           >
             <SignOut size={16} weight="bold" />
-            <span>Log Out</span>
+            <span>{t('common.logout')}</span>
           </button>
         </div>
       </div>
 
       <div className="flex-1" onClick={onClose} />
+      <LanguageSelectorModal open={langOpen} onClose={() => setLangOpen(false)} />
     </div>
   );
 };

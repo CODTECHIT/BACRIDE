@@ -1,0 +1,31 @@
+{
+  "common": {
+    "back": "পিছলৈ",
+    "close": "বন্ধ কৰক",
+    "cancel": "বাতিল কৰক",
+    "confirm": "নিশ্চিত কৰক",
+    "continue": "আগবাঢ়ক",
+    "language": "ভাষা",
+    "logout": "লগ আউট",
+    "settings": "ছেটিংছ",
+    "earnAmount": "₹{{amount}} উপাৰ্জন কৰক"
+  },
+  "language": {
+    "title": "ভাষা বাছক",
+    "subtitle": "২২টা ভাৰতীয় ভাষা আৰু ইংৰাজী",
+    "searchPlaceholder": "অসমীয়া, হিন্দী, বাংলা বিচাৰক...",
+    "noResults": "কোনো ভাষা পোৱা নগ’ল"
+  },
+  "nav": {
+    "ride": "ৰাইড",
+    "parcel": "পাৰ্চেল",
+    "autoPool": "অটো পুল",
+    "profile": "প্ৰ’ফাইল"
+  },
+  "account": {
+    "title": "মোৰ একাউণ্ট",
+    "wallet": "Bacride ৱালেট",
+    "addMoney": "টকা যোগ কৰক +",
+    "appLanguage": "ভাষা"
+  }
+}

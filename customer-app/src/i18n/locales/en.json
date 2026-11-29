@@ -1,0 +1,98 @@
+{
+  "common": {
+    "back": "Back",
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "continue": "Continue",
+    "language": "Language",
+    "logout": "Log Out",
+    "settings": "Settings",
+    "earnAmount": "Earn ₹{{amount}}"
+  },
+  "language": {
+    "title": "Choose Language",
+    "subtitle": "22 Indian languages & English",
+    "searchPlaceholder": "Search Hindi, Telugu, Tamil, Bengali...",
+    "noResults": "No matching language found"
+  },
+  "nav": {
+    "ride": "Ride",
+    "parcel": "Parcel",
+    "autoPool": "Auto Pool",
+    "profile": "Profile"
+  },
+  "drawer": {
+    "home": "Home",
+    "chooseRide": "Choose a Ride",
+    "parcelDelivery": "Parcel Delivery",
+    "history": "Ride & Parcel History",
+    "savedPlaces": "Saved Places",
+    "notifications": "Notifications",
+    "support": "Help & Support",
+    "account": "My Account",
+    "changeLanguage": "App Language"
+  },
+  "login": {
+    "signInTitle": "Sign in with Mobile Number",
+    "verifyOtpTitle": "Verify OTP",
+    "signInSubtitle": "Enter your 10-digit mobile number to continue",
+    "otpSent": "4-digit code sent to +91 {{phone}}",
+    "mobileNumber": "Mobile Number",
+    "sendOtp": "Send OTP",
+    "orContinueWith": "or continue with",
+    "google": "Google",
+    "appleId": "Apple ID",
+    "verifyContinue": "Verify & Continue",
+    "didntReceive": "Didn't receive code?",
+    "resendOtp": "Resend OTP",
+    "termsNotice": "By continuing, you agree to Bacride's Terms of Service and Privacy Policy."
+  },
+  "account": {
+    "title": "My Account",
+    "wallet": "Bacride Wallet",
+    "addMoney": "Add Money +",
+    "recentRides": "Recent Rides",
+    "savedPlaces": "Saved Places",
+    "referralRewards": "Referral Rewards",
+    "supportHelp": "Support Help",
+    "rideHistory": "Ride History",
+    "parcelHistory": "Parcel History",
+    "referralAndRewards": "Referral & Rewards",
+    "profileDetails": "Profile Details",
+    "helpAndSupport": "Help & Support",
+    "appLanguage": "Language"
+  },
+  "rider": {
+    "loginTitle": "Welcome Rider 👋",
+    "verifyOtpTitle": "Verify OTP 👋",
+    "loginSubtitle": "Login to start earning",
+    "or": "or",
+    "continueWithGoogle": "Continue with Google",
+    "completeKyc": "Complete KYC / Profile",
+    "home": "Home",
+    "trips": "Trips",
+    "earnings": "Earnings",
+    "wallet": "Wallet",
+    "profile": "Profile",
+    "partnerHome": "Partner Home",
+    "selectTripType": "Select Trip Type",
+    "incomingRequests": "Incoming Requests",
+    "activeTrip": "Active Trip",
+    "earningsWallet": "Earnings & Wallet",
+    "registrationKyc": "Registration & KYC",
+    "tripHistory": "Trip History",
+    "supportSos": "Support & SOS",
+    "goOnline": "Go Online",
+    "goOffline": "Go Offline"
+  },
+  "admin": {
+    "dashboard": "Dashboard",
+    "liveRides": "Live Rides",
+    "riders": "Riders",
+    "customers": "Customers",
+    "parcels": "Parcels",
+    "settings": "Settings",
+    "language": "Language"
+  }
+}

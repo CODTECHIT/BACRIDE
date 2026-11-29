@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { ArrowLeft, CaretRight, Clock, Gear, Gift, Headset, MapPin, Package, User, Wallet, X } from '@phosphor-icons/react';
+import { ArrowLeft, CaretRight, Clock, Gear, Gift, Headset, MapPin, Package, Translate, User, Wallet, X } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { LanguageSelectorModal } from '../components/LanguageSelectorModal';
+import { getLanguageOption } from '../i18n/languages';
 import type { CustomerRouteName } from '../navigation/types';
 
 export const AccountScreen: React.FC<{
@@ -7,22 +10,25 @@ export const AccountScreen: React.FC<{
   walletBalance: number;
   onAddMoney: (amount: number) => void;
 }> = ({ onNavigate, walletBalance, onAddMoney }) => {
+  const { t, i18n } = useTranslation();
   const [addMoneyOpen, setAddMoneyOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
+  const currentLang = getLanguageOption(i18n.resolvedLanguage || i18n.language);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-[#F9FAFB] relative">
       {/* Curved golden header wrapping behind the top of the profile card */}
       <div className="bg-gradient-to-b from-[#ffae2e] via-[#ffbe4d] to-[#ffa826] px-5 pt-7 pb-14 rounded-b-[36px] shrink-0 shadow-md relative z-10">
         <div className="flex items-center justify-between">
-          <button type="button" onClick={() => onNavigate('Home')} className="p-2.5 rounded-2xl bg-white/30 hover:bg-white/50 text-gray-900 cursor-pointer transition-colors shadow-2xs" aria-label="Back">
+          <button type="button" onClick={() => onNavigate('Home')} className="p-2.5 rounded-2xl bg-white/30 hover:bg-white/50 text-gray-900 cursor-pointer transition-colors shadow-2xs" aria-label={t('common.back')}>
             <ArrowLeft size={24} weight="bold" />
           </button>
           <div className="flex items-center gap-2">
             <User size={22} weight="duotone" className="text-gray-900" />
-            <span className="font-black text-2xl text-gray-900">My Account</span>
+            <span className="font-black text-2xl text-gray-900">{t('account.title')}</span>
           </div>
-          <button type="button" onClick={() => setProfileModalOpen(true)} className="p-2.5 rounded-2xl bg-white/30 hover:bg-white/50 text-gray-900 cursor-pointer transition-colors shadow-2xs" aria-label="Settings">
+          <button type="button" onClick={() => setProfileModalOpen(true)} className="p-2.5 rounded-2xl bg-white/30 hover:bg-white/50 text-gray-900 cursor-pointer transition-colors shadow-2xs" aria-label={t('common.settings')}>
             <Gear size={22} weight="duotone" />
           </button>
         </div>
@@ -55,7 +61,7 @@ export const AccountScreen: React.FC<{
               <Wallet size={21} weight="duotone" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] text-gray-400 whitespace-nowrap">Bacride Wallet</div>
+              <div className="text-[11px] text-gray-400 whitespace-nowrap">{t('account.wallet')}</div>
               <div className="text-base font-extrabold tracking-tight whitespace-nowrap">
                 ₹ {walletBalance.toLocaleString('en-IN')}.00
               </div>
@@ -66,16 +72,16 @@ export const AccountScreen: React.FC<{
             onClick={() => setAddMoneyOpen(true)}
             className="relative z-10 px-3.5 py-2 rounded-full bg-[#ffae2e] text-[#111318] font-bold text-xs whitespace-nowrap shrink-0 hover:bg-[#f09f20] cursor-pointer"
           >
-            Add Money +
+            {t('account.addMoney')}
           </button>
         </div>
 
         <div className="grid grid-cols-4 gap-2">
           {[
-            { label: 'Recent Rides', icon: Clock, bg: 'bg-blue-50 text-blue-600', target: 'History' as CustomerRouteName },
-            { label: 'Saved Places', icon: MapPin, bg: 'bg-rose-50 text-rose-600', target: 'SavedPlaces' as CustomerRouteName },
-            { label: 'Referral Rewards', icon: Gift, bg: 'bg-amber-50 text-amber-600', target: 'Support' as CustomerRouteName },
-            { label: 'Support Help', icon: Headset, bg: 'bg-indigo-50 text-indigo-600', target: 'Support' as CustomerRouteName },
+            { label: t('account.recentRides'), icon: Clock, bg: 'bg-blue-50 text-blue-600', target: 'History' as CustomerRouteName },
+            { label: t('account.savedPlaces'), icon: MapPin, bg: 'bg-rose-50 text-rose-600', target: 'SavedPlaces' as CustomerRouteName },
+            { label: t('account.referralRewards'), icon: Gift, bg: 'bg-amber-50 text-amber-600', target: 'Support' as CustomerRouteName },
+            { label: t('account.supportHelp'), icon: Headset, bg: 'bg-indigo-50 text-indigo-600', target: 'Support' as CustomerRouteName },
           ].map((tile) => {
             const Icon = tile.icon;
             return (
@@ -89,14 +95,15 @@ export const AccountScreen: React.FC<{
           })}
         </div>
 
-        {/* Exact 5 menu items matching costumerUI.jpeg Screen 6 */}
+        {/* Menu items + Language selector */}
         <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
           {[
-            { label: 'Ride History', icon: Clock, action: () => onNavigate('History') },
-            { label: 'Parcel History', icon: Package, action: () => onNavigate('History') },
-            { label: 'Referral & Rewards', icon: Gift, badge: 'Earn ₹100', action: () => onNavigate('Support') },
-            { label: 'Profile Details', icon: User, action: () => setProfileModalOpen(true) },
-            { label: 'Help & Support', icon: Headset, action: () => onNavigate('Support') },
+            { label: t('account.rideHistory'), icon: Clock, action: () => onNavigate('History') },
+            { label: t('account.parcelHistory'), icon: Package, action: () => onNavigate('History') },
+            { label: t('account.referralAndRewards'), icon: Gift, badge: t('common.earnAmount', { amount: 100 }), action: () => onNavigate('Support') },
+            { label: t('account.profileDetails'), icon: User, action: () => setProfileModalOpen(true) },
+            { label: t('account.appLanguage'), icon: Translate, badge: currentLang.nativeName, action: () => setLangOpen(true) },
+            { label: t('account.helpAndSupport'), icon: Headset, action: () => onNavigate('Support') },
           ].map((item) => {
             const Icon = item.icon;
             return (
@@ -174,11 +181,13 @@ export const AccountScreen: React.FC<{
               }}
               className="w-full py-2.5 rounded-full bg-red-50 border border-red-200 text-red-600 text-xs font-bold cursor-pointer"
             >
-              Log Out
+              {t('common.logout')}
             </button>
           </div>
         </div>
       )}
+
+      <LanguageSelectorModal open={langOpen} onClose={() => setLangOpen(false)} />
     </div>
   );
 };

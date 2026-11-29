@@ -1,0 +1,86 @@
+{
+  "common": {
+    "back": "واپس",
+    "close": "بند کریں",
+    "cancel": "منسوخ کریں",
+    "confirm": "تصدیق کریں",
+    "continue": "جاری رکھیں",
+    "language": "زبان",
+    "logout": "لاگ آؤٹ",
+    "settings": "ترتیبات",
+    "earnAmount": "₹{{amount}} کمائیں"
+  },
+  "language": {
+    "title": "زبان منتخب کریں",
+    "subtitle": "22 ہندوستانی زبانیں اور انگریزی",
+    "searchPlaceholder": "اردو، ہندی، تیلگو تلاش کریں...",
+    "noResults": "کوئی زبان نہیں ملی"
+  },
+  "nav": {
+    "ride": "رائیڈ",
+    "parcel": "پارسل",
+    "autoPool": "آٹو پول",
+    "profile": "پروفائل"
+  },
+  "drawer": {
+    "home": "ہوم",
+    "chooseRide": "رائیڈ منتخب کریں",
+    "parcelDelivery": "پارسل ڈیلیوری",
+    "history": "رائیڈ اور پارسل ہسٹری",
+    "savedPlaces": "محفوظ مقامات",
+    "notifications": "اطلاعات",
+    "support": "مدد اور سپورٹ",
+    "account": "میرا اکاؤنٹ",
+    "changeLanguage": "ایپ کی زبان"
+  },
+  "login": {
+    "signInTitle": "موبائل نمبر سے سائن ان کریں",
+    "verifyOtpTitle": "OTP کی تصدیق کریں",
+    "signInSubtitle": "جاری رکھنے کے لیے اپنا 10 ہندسوں کا موبائل نمبر درج کریں",
+    "otpSent": "+91 {{phone}} پر 4 ہندسوں کا کوڈ بھیجا گیا",
+    "mobileNumber": "موبائل نمبر",
+    "sendOtp": "OTP بھیجیں",
+    "orContinueWith": "یا اس کے ساتھ جاری رکھیں",
+    "google": "Google",
+    "appleId": "Apple ID",
+    "verifyContinue": "تصدیق کریں اور جاری رکھیں",
+    "didntReceive": "کوڈ نہیں ملا؟",
+    "resendOtp": "OTP دوبارہ بھیجیں",
+    "termsNotice": "جاری رکھ کر، آپ Bacride کی سروس کی شرائط اور رازداری کی پالیسی سے اتفاق کرتے ہیں۔"
+  },
+  "account": {
+    "title": "میرا اکاؤنٹ",
+    "wallet": "Bacride والیٹ",
+    "addMoney": "رقم شامل کریں +",
+    "recentRides": "حالیہ رائیڈز",
+    "savedPlaces": "محفوظ مقامات",
+    "referralRewards": "ریفرل انعامات",
+    "supportHelp": "مدد",
+    "rideHistory": "رائیڈ ہسٹری",
+    "parcelHistory": "پارسل ہسٹری",
+    "referralAndRewards": "ریفرل اور انعامات",
+    "profileDetails": "پروفائل تفصیلات",
+    "helpAndSupport": "مدد اور سپورٹ",
+    "appLanguage": "زبان"
+  },
+  "rider": {
+    "loginTitle": "رائیڈر پارٹنر سائن ان",
+    "loginSubtitle": "آن لائن جانے کے لیے اپنا رجسٹرڈ موبائل نمبر درج کریں",
+    "home": "ہوم",
+    "earnings": "کمائی",
+    "wallet": "والیٹ",
+    "kyc": "KYC اور دستاویزات",
+    "support": "سپورٹ",
+    "goOnline": "آن لائن جائیں",
+    "goOffline": "آف لائن جائیں"
+  },
+  "admin": {
+    "dashboard": "ڈیش بورڈ",
+    "liveRides": "لائیو رائیڈز",
+    "riders": "رائیڈرز",
+    "customers": "صارفین",
+    "parcels": "پارسلز",
+    "settings": "ترتیبات",
+    "language": "زبان"
+  }
+}
