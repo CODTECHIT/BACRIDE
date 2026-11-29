@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowsOutSimple,
   Bell,
@@ -100,6 +101,7 @@ const SIDEBAR_ITEMS: {
 ];
 
 export function App() {
+  const { t } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [section, setSection] = useState<AdminSectionId>('dashboard');
@@ -191,7 +193,7 @@ export function App() {
               <BacrideBadgeLogo className="w-13 h-13" />
               <div className="leading-tight">
                 <div className="font-display font-black text-white text-2xl tracking-tight">Bacride</div>
-                <div className="text-xs font-bold text-[#ffae2e] tracking-wide mt-0.5">Admin Console</div>
+                <div className="text-xs font-bold text-[#ffae2e] tracking-wide mt-0.5">{t('admin.consoleTitle')}</div>
               </div>
             </div>
             <button
@@ -224,7 +226,7 @@ export function App() {
                 >
                   <span className="flex items-center gap-2.5 truncate">
                     <Icon size={16} weight={active ? 'fill' : 'duotone'} className={active ? 'text-[#111318]' : 'text-gray-400'} />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{t(`admin.${item.id}`, { defaultValue: item.label })}</span>
                   </span>
                   {item.badge ? (
                     <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none">
@@ -269,9 +271,9 @@ export function App() {
             <div className="leading-tight">
               <div className="flex items-center gap-2">
                 <span className="font-display font-black text-gray-900 text-xl tracking-tight">Bacride</span>
-                <span className="text-xs font-extrabold text-[#111318] bg-[#ffae2e] px-2.5 py-0.5 rounded-full uppercase tracking-wider">Admin</span>
+                <span className="text-xs font-extrabold text-[#111318] bg-[#ffae2e] px-2.5 py-0.5 rounded-full uppercase tracking-wider">{t('admin.adminRole')}</span>
               </div>
-              <div className="text-xs font-semibold text-gray-500 mt-0.5">Central Management Console</div>
+              <div className="text-xs font-semibold text-gray-500 mt-0.5">{t('admin.centralConsole')}</div>
             </div>
           </div>
 
@@ -281,7 +283,7 @@ export function App() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search..."
+              placeholder={t('admin.searchPlaceholder')}
               className="w-full pl-9 pr-8 sm:pr-12 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:bg-white focus:border-amber-400"
             />
             <kbd className="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-gray-400 bg-white border border-gray-200 px-1.5 py-0.5 rounded">
@@ -322,7 +324,7 @@ export function App() {
               className="flex items-center gap-1 sm:gap-1.5 btn-glass-primary px-3 py-1.5 rounded-full text-xs font-black shadow-sm cursor-pointer"
             >
               <Siren size={14} weight="fill" />
-              <span className="hidden sm:inline">SOS Alerts</span>
+              <span className="hidden sm:inline">{t('admin.sos')}</span>
               <span className="w-4 h-4 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center font-bold">3</span>
             </button>
 
@@ -331,8 +333,8 @@ export function App() {
                 BA
               </div>
               <div className="hidden md:block leading-tight">
-                <div className="text-xs font-bold text-gray-900">Admin</div>
-                <div className="text-[10px] text-gray-500">Super Admin</div>
+                <div className="text-xs font-bold text-gray-900">{t('admin.adminRole')}</div>
+                <div className="text-[10px] text-gray-500">{t('admin.superAdmin')}</div>
               </div>
               <CaretDown size={13} className="text-gray-400 hidden sm:block" />
             </div>
@@ -342,7 +344,7 @@ export function App() {
         <main className="flex-1 p-3 sm:p-5 pb-24 lg:pb-6 space-y-4 max-w-[1460px] w-full mx-auto overflow-x-hidden">
           {/* Mobile Quick City Bar */}
           <div className="flex sm:hidden items-center justify-between bg-white border border-gray-200/80 rounded-xl px-3 py-2 shadow-2xs">
-            <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Operations City</span>
+            <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">{t('admin.operationsCity')}</span>
             <label className="flex items-center gap-1.5 text-xs font-bold text-gray-900 cursor-pointer">
               <MapPin size={14} weight="duotone" className="text-amber-600" />
               <select
