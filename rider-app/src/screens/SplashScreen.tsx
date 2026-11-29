@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { BacrideSoloScooterMark } from '../components/BacrideIcons';
 import type { RiderRouteName } from '../navigation/types';
 
 export const SplashScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void }> = ({ onNavigate }) => {
@@ -42,21 +41,14 @@ export const SplashScreen: React.FC<{ onNavigate: (route: RiderRouteName) => voi
         }}
       />
 
-      {/* Top branding: circular badge + title + tagline */}
+      {/* Top branding: circular rider logo + title + tagline */}
       <div className="relative z-10 pt-9 px-6 flex flex-col items-center text-center">
-        <div
-          className="w-[148px] h-[148px] rounded-full border-[4px] border-white flex flex-col items-center justify-center shadow-[0_10px_28px_rgba(17,19,24,0.14)]"
-          style={{
-            background: 'radial-gradient(circle at 35% 30%, #ffbe4d 0%, #ffae2e 70%, #e89a1f 100%)',
-          }}
-        >
-          <BacrideSoloScooterMark className="w-[74px] h-[52px] -mt-1" />
-          <span className="font-display text-[23px] font-extrabold text-[#111318] leading-none tracking-tight mt-0.5">
-            Bacride
-          </span>
-          <span className="text-[12px] font-bold text-[#111318] leading-tight mt-0.5">
-            Riders App
-          </span>
+        <div className="w-[152px] h-[152px] rounded-full border-[4px] border-white overflow-hidden shadow-[0_10px_28px_rgba(17,19,24,0.14)] shrink-0">
+          <img
+            src={`${import.meta.env.BASE_URL}assets/bacride-rider-logo.jpeg`}
+            alt="Bacride Riders App"
+            className="w-full h-full object-cover select-none"
+          />
         </div>
 
         <h1 className="font-display mt-5 text-[34px] font-extrabold text-[#181611] leading-[1.08] tracking-tight">

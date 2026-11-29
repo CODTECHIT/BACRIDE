@@ -57,7 +57,7 @@ export const LoginScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void
         {/* Official circular logo from public/assets */}
         <div className="w-40 h-40 rounded-full overflow-hidden shadow-[0_8px_24px_rgba(255,192,0,0.22)] shrink-0">
           <img
-            src={`${import.meta.env.BASE_URL}assets/bacride-logo.png`}
+            src={`${import.meta.env.BASE_URL}assets/bacride-rider-logo.jpeg`}
             alt="Bacride Riders App"
             className="w-full h-full object-cover select-none"
           />

@@ -73,7 +73,7 @@ export const HomeScreen: React.FC<{
           <div className="flex items-center gap-2.5 select-none">
             <div className="w-10 h-10 rounded-full overflow-hidden border border-[#ffae2e]/40 shrink-0">
               <img
-                src={`${import.meta.env.BASE_URL}assets/bacride-logo.png`}
+                src={`${import.meta.env.BASE_URL}assets/bacride-rider-logo.jpeg`}
                 alt="Bacride"
                 className="w-full h-full object-cover"
               />

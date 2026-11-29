@@ -15,9 +15,9 @@ export const BacrideLogoLockup: React.FC<{ size?: 'sm' | 'md' | 'lg' }> = ({ siz
   const sizeClass = size === 'lg' ? 'w-36 h-36' : size === 'sm' ? 'w-16 h-16' : 'w-28 h-28';
   return (
     <img
-      src={`${import.meta.env.BASE_URL}assets/bacride-logo-full.png`}
-      alt="Bacride"
-      className={`object-contain select-none ${sizeClass}`}
+      src={`${import.meta.env.BASE_URL}assets/bacride-rider-logo.jpeg`}
+      alt="Bacride Riders App"
+      className={`object-cover rounded-full select-none ${sizeClass}`}
     />
   );
 };
