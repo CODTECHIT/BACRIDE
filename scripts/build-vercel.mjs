@@ -15,12 +15,14 @@ const apps = [
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
 
+const installedApps = new Set();
+
 for (const app of apps) {
   const appPath = path.join(root, app.dir);
-  const nodeModulesPath = path.join(appPath, 'node_modules');
-  if (!fs.existsSync(nodeModulesPath)) {
+  if (!installedApps.has(app.dir)) {
     console.log(`Installing dependencies for ${app.dir}...`);
-    execSync('npm install', { cwd: appPath, stdio: 'inherit' });
+    execSync('npm install --no-audit --no-fund', { cwd: appPath, stdio: 'inherit' });
+    installedApps.add(app.dir);
   }
 
   const basePath = app.route ? `/${app.route}/` : '/';
