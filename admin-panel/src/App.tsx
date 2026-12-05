@@ -1,215 +1,373 @@
-import React, { useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { io } from 'socket.io-client';
 import {
-  ArrowsOutSimple,
-  Bell,
+  ArrowClockwise,
   Broadcast,
-  CalendarBlank,
   CarProfile,
-  CaretDown,
-  ChartLineUp,
   Check,
-  Clock,
-  CreditCard,
   CurrencyInr,
-  FileText,
-  Gear,
-  Gift,
+  Eye,
   Headset,
   List,
   MagnifyingGlass,
-  MapPin,
-  Megaphone,
   NavigationArrow,
-  Package,
   ShieldCheck,
+  SignOut,
   Siren,
-  SlidersHorizontal,
   SquaresFour,
-  Tag,
   UserCheck,
   Users,
   Wallet,
-  Warning,
   X,
 } from '@phosphor-icons/react';
+import { AdminLoginScreen } from './components/AdminLoginScreen';
 import { AdminCityMap } from './components/AdminCityMap';
-import { BacrideBadgeLogo, CharminarSkyline, RealisticVehicleIcon } from './components/BacrideIcons';
-import { BookingsDonut, RevenueChart } from './components/Charts';
-import { LanguageChip, LanguageSelectorModal } from './components/LanguageSelectorModal';
+import { BacrideBadgeLogo } from './components/BacrideIcons';
 import {
-  ADMIN_KPIS,
-  DEFAULT_FARE_CONFIGS,
-  DISPATCH_QUEUE,
-  KYC_QUEUE,
-  PARCEL_ORDERS,
-  PAYOUT_REQUESTS,
-  RECENT_RIDES,
-  SOS_ALERTS,
-  type KycRequest,
-  type PayoutRequest,
-} from './data/mockData';
-import { ExtraPage } from './pages/ExtraPages';
+  API_BASE_URL,
+  apiRequest,
+  clearAuthSession,
+  getStoredToken,
+  getStoredUser,
+  type AdminUser,
+} from './services/api';
 
 type AdminSectionId =
   | 'dashboard'
-  | 'operations'
   | 'users'
   | 'partners'
   | 'kyc'
   | 'rides'
-  | 'parcels'
   | 'tracking'
   | 'finance'
-  | 'fare'
-  | 'incentives'
-  | 'coupons'
-  | 'notifications'
   | 'support'
-  | 'sos'
-  | 'reports'
-  | 'cms'
-  | 'subadmins'
-  | 'settings';
+  | 'sos';
 
-const SIDEBAR_ITEMS: {
-  id: AdminSectionId;
-  label: string;
-  icon: React.ElementType;
-  chevron?: boolean;
-  badge?: number;
-}[] = [
+interface DashboardStats {
+  totalUsers: number;
+  totalRiders: number;
+  totalRides: number;
+  activeRides: number;
+  cancelledRides: number;
+  revenue: number;
+}
+
+interface AdminCustomerItem {
+  id: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  status: string;
+  createdAt: string;
+  wallet?: { balance: number | string } | null;
+  _count?: { customerRides: number; customerParcels: number };
+}
+
+interface AdminRideItem {
+  id: string;
+  bookingCode: string;
+  vehicleType: string;
+  status: string;
+  pickupAddress: string;
+  dropAddress: string;
+  distanceKm: number;
+  estimatedFare: number | string;
+  finalFare?: number | string | null;
+  createdAt: string;
+  customer?: { id: string; name: string | null; email: string | null; phone: string | null } | null;
+  rider?: { id: string; name: string | null; phone: string | null } | null;
+}
+
+interface KycDocumentItem {
+  id: string;
+  docType: string;
+  s3Key: string;
+  status: string;
+  imageUrl?: string | null;
+}
+
+interface RiderKycProfile {
+  id: string;
+  userId: string;
+  vehicleType: string;
+  vehicleNumber: string | null;
+  vehicleModel: string | null;
+  kycStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
+  isOnline: boolean;
+  rating: number;
+  totalTrips: number;
+  ifscCode?: string | null;
+  bankName?: string | null;
+  branchName?: string | null;
+  bankAccount?: string | null;
+  accountHolderName?: string | null;
+  nomineeName?: string | null;
+  nomineeRelation?: string | null;
+  nomineePhone?: string | null;
+  onboardingSubmitted?: boolean;
+  user: {
+    id: string;
+    name: string | null;
+    phone: string | null;
+    email: string | null;
+    createdAt?: string;
+  };
+  documents: KycDocumentItem[];
+}
+
+interface AdminPayoutItem {
+  id: string;
+  amount: number | string;
+  method: string;
+  destination: string;
+  status: 'PENDING' | 'PROCESSED' | 'FAILED';
+  createdAt: string;
+  riderProfile?: {
+    user?: { id: string; name: string | null; phone: string | null };
+  };
+}
+
+interface AdminTicketItem {
+  id: string;
+  ticketCode: string;
+  category: string;
+  subject: string;
+  description: string;
+  status: string;
+  createdAt: string;
+  user?: { name: string | null; email: string | null; phone: string | null; role: string };
+}
+
+interface AdminSosItem {
+  id: string;
+  status: string;
+  notes?: string | null;
+  lat: number;
+  lng: number;
+  createdAt: string;
+  user?: { name: string | null; phone: string | null; email: string | null };
+  ride?: { bookingCode: string; pickupAddress: string; dropAddress: string } | null;
+}
+
+const SIDEBAR_ITEMS: { id: AdminSectionId; label: string; icon: React.ElementType }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: SquaresFour },
-  { id: 'operations', label: 'Operations', icon: Broadcast, chevron: true },
-  { id: 'users', label: 'Users', icon: Users },
-  { id: 'partners', label: 'Partners', icon: UserCheck },
-  { id: 'kyc', label: 'KYC & Verification', icon: ShieldCheck, chevron: true },
-  { id: 'rides', label: 'Rides', icon: CarProfile, chevron: true },
-  { id: 'parcels', label: 'Parcel Delivery', icon: Package, chevron: true },
-  { id: 'tracking', label: 'Live Tracking', icon: NavigationArrow },
-  { id: 'finance', label: 'Finance & Payouts', icon: Wallet, chevron: true },
-  { id: 'fare', label: 'Fare & Pricing', icon: Tag, chevron: true },
-  { id: 'incentives', label: 'Incentives & Bonus', icon: Gift },
-  { id: 'coupons', label: 'Coupons & Referrals', icon: SlidersHorizontal },
-  { id: 'notifications', label: 'Notifications & Banners', icon: Megaphone },
-  { id: 'support', label: 'Support & Tickets', icon: Headset },
-  { id: 'sos', label: 'SOS Alerts', icon: Siren, badge: 3 },
-  { id: 'reports', label: 'Reports & Exports', icon: ChartLineUp },
-  { id: 'cms', label: 'CMS (Terms, Privacy, FAQ)', icon: FileText },
-  { id: 'subadmins', label: 'Sub-Admins & Roles', icon: Warning },
-  { id: 'settings', label: 'Settings', icon: Gear },
+  { id: 'kyc', label: 'Rider KYC & Profiles', icon: ShieldCheck },
+  { id: 'partners', label: 'All Riders', icon: UserCheck },
+  { id: 'users', label: 'Customer Users', icon: Users },
+  { id: 'rides', label: 'Rides & Status', icon: CarProfile },
+  { id: 'tracking', label: 'Live Map', icon: NavigationArrow },
+  { id: 'finance', label: 'Payouts', icon: Wallet },
+  { id: 'support', label: 'Support Tickets', icon: Headset },
+  { id: 'sos', label: 'SOS Alerts', icon: Siren },
 ];
 
 export function App() {
-  const { t } = useTranslation();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [langOpen, setLangOpen] = useState(false);
+  const [adminUser, setAdminUser] = useState<AdminUser | null>(() => getStoredUser());
   const [section, setSection] = useState<AdminSectionId>('dashboard');
-  const [city, setCity] = useState('Hyderabad');
-  const [dateRange, setDateRange] = useState<'Today' | 'This Week' | 'This Month' | 'Custom'>('Today');
-  const [revPeriod, setRevPeriod] = useState<'Daily' | 'Weekly' | 'Monthly'>('Daily');
-  const [vehicleFilter, setVehicleFilter] = useState('All Vehicles');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const [dispatchTab, setDispatchTab] = useState<'Queue' | 'Active' | 'Scheduled'>('Queue');
-  const [assignedIds, setAssignedIds] = useState<string[]>([]);
-  const [kycTab, setKycTab] = useState<'Pending' | 'Approved' | 'Rejected'>('Pending');
-  const [kycList, setKycList] = useState<KycRequest[]>(KYC_QUEUE);
-  const [parcelTab, setParcelTab] = useState<'All' | 'Picked Up' | 'In Transit' | 'Delivered' | 'Cancelled'>('All');
-  const [payoutTab, setPayoutTab] = useState<'Pending' | 'Processed' | 'Failed'>('Pending');
-  const [payoutList, setPayoutList] = useState<PayoutRequest[]>(PAYOUT_REQUESTS);
-  const [fareTab, setFareTab] = useState('Fare Settings');
-  const [fareVehicle, setFareVehicle] = useState('Bike Ride');
-  const [fareConfigs, setFareConfigs] = useState(DEFAULT_FARE_CONFIGS);
-  const [fareSaved, setFareSaved] = useState(false);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [users, setUsers] = useState<AdminCustomerItem[]>([]);
+  const [rides, setRides] = useState<AdminRideItem[]>([]);
+  const [kycProfiles, setKycProfiles] = useState<RiderKycProfile[]>([]);
+  const [payouts, setPayouts] = useState<AdminPayoutItem[]>([]);
+  const [tickets, setTickets] = useState<AdminTicketItem[]>([]);
+  const [sosAlerts, setSosAlerts] = useState<AdminSosItem[]>([]);
 
-  const sosDialogRef = useRef<HTMLDialogElement>(null);
-  const podDialogRef = useRef<HTMLDialogElement>(null);
-  const [activeSosId, setActiveSosId] = useState<string>('BR728912');
-  const [activePodId, setActivePodId] = useState<string>('PR27198');
+  const [kycTab, setKycTab] = useState<'PENDING' | 'APPROVED' | 'REJECTED'>('PENDING');
+  const [selectedRider, setSelectedRider] = useState<RiderKycProfile | null>(null);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [previewImage, setPreviewImage] = useState<{ label: string; url: string } | null>(null);
 
-  const openSosModal = (id: string) => {
-    setActiveSosId(id);
-    sosDialogRef.current?.showModal();
-  };
-
-  const openPodModal = (id: string) => {
-    setActivePodId(id);
-    podDialogRef.current?.showModal();
-  };
-
-  const handleKycAction = (id: string, next: 'Approved' | 'Rejected') => {
-    setKycList((prev) => prev.map((k) => (k.id === id ? { ...k, status: next } : k)));
-  };
-
-  const handlePayoutAction = (id: string, next: 'Processed' | 'Failed') => {
-    setPayoutList((prev) => prev.map((p) => (p.id === id ? { ...p, status: next } : p)));
-  };
-
-  const activeFare = fareConfigs[fareVehicle];
-  const updateFareField = (field: keyof typeof activeFare, value: string | boolean) => {
-    setFareConfigs((prev) => ({
-      ...prev,
-      [fareVehicle]: { ...prev[fareVehicle], [field]: value },
-    }));
-  };
-
-  const statusBadge = (status: string) => {
-    if (status === 'Completed' || status === 'Delivered' || status === 'Approved' || status === 'Processed') {
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  const loadAllAdminData = useCallback(async () => {
+    if (!getStoredToken()) return;
+    setLoading(true);
+    try {
+      const [dash, userList, rideList, kycList, payoutList, ticketList, sosList] =
+        await Promise.all([
+          apiRequest<DashboardStats>('/api/v1/admin/dashboard'),
+          apiRequest<AdminCustomerItem[]>('/api/v1/admin/users'),
+          apiRequest<AdminRideItem[]>('/api/v1/admin/rides'),
+          apiRequest<RiderKycProfile[]>('/api/v1/admin/kyc'),
+          apiRequest<AdminPayoutItem[]>('/api/v1/admin/payouts'),
+          apiRequest<AdminTicketItem[]>('/api/v1/admin/tickets'),
+          apiRequest<AdminSosItem[]>('/api/v1/admin/sos'),
+        ]);
+      setStats(dash);
+      setUsers(userList || []);
+      setRides(rideList || []);
+      setKycProfiles(kycList || []);
+      setPayouts(payoutList || []);
+      setTickets(ticketList || []);
+      setSosAlerts(sosList || []);
+    } catch {
+      // ignore if token expired
+    } finally {
+      setLoading(false);
     }
-    if (status === 'Ongoing' || status === 'In Transit') {
-      return 'bg-amber-50 text-amber-700 border-amber-200';
+  }, []);
+
+  useEffect(() => {
+    if (adminUser && getStoredToken()) {
+      void loadAllAdminData();
     }
-    if (status === 'In Progress') {
-      return 'bg-sky-50 text-sky-700 border-sky-200';
-    }
-    if (status === 'Picked Up') {
-      return 'bg-violet-50 text-violet-700 border-violet-200';
-    }
-    return 'bg-red-50 text-red-700 border-red-200';
+  }, [adminUser?.id, loadAllAdminData]);
+
+  useEffect(() => {
+    const token = getStoredToken();
+    if (!token || !adminUser) return;
+    const socket = io(API_BASE_URL, {
+      auth: { token },
+      transports: ['websocket', 'polling'],
+    });
+
+    const refresh = () => void loadAllAdminData();
+    socket.on('ride:new', refresh);
+    socket.on('ride:updated', refresh);
+    socket.on('ride:completed', refresh);
+    socket.on('ride:cancelled', refresh);
+    socket.on('kyc:submitted', refresh);
+    socket.on('payout:requested', refresh);
+    socket.on('sos:alert', refresh);
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [adminUser?.id, loadAllAdminData]);
+
+  const handleLogout = () => {
+    clearAuthSession();
+    setAdminUser(null);
   };
+
+  const handleKycDecision = async (profileId: string, status: 'APPROVED' | 'REJECTED') => {
+    setActionLoading(true);
+    try {
+      await apiRequest(`/api/v1/admin/kyc/${profileId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+      await loadAllAdminData();
+      setSelectedRider(null);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handlePayoutDecision = async (id: string, status: 'PROCESSED' | 'FAILED') => {
+    await apiRequest(`/api/v1/admin/payouts/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+    await loadAllAdminData();
+  };
+
+  const handleResolveTicket = async (id: string) => {
+    await apiRequest(`/api/v1/admin/tickets/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'RESOLVED' }),
+    });
+    await loadAllAdminData();
+  };
+
+  const handleResolveSos = async (id: string) => {
+    await apiRequest(`/api/v1/admin/sos/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'RESOLVED' }),
+    });
+    await loadAllAdminData();
+  };
+
+  const q = searchQuery.trim().toLowerCase();
+
+  const filteredKyc = useMemo(
+    () =>
+      kycProfiles.filter((p) => {
+        const matchTab = p.kycStatus === kycTab;
+        const matchQ =
+          !q ||
+          (p.user.name || '').toLowerCase().includes(q) ||
+          (p.user.email || '').toLowerCase().includes(q) ||
+          (p.vehicleNumber || '').toLowerCase().includes(q);
+        return matchTab && matchQ;
+      }),
+    [kycProfiles, kycTab, q]
+  );
+
+  const filteredUsers = useMemo(
+    () =>
+      users.filter(
+        (u) =>
+          !q ||
+          (u.name || '').toLowerCase().includes(q) ||
+          (u.email || '').toLowerCase().includes(q) ||
+          (u.phone || '').toLowerCase().includes(q)
+      ),
+    [users, q]
+  );
+
+  const filteredRides = useMemo(
+    () =>
+      rides.filter(
+        (r) =>
+          !q ||
+          r.bookingCode.toLowerCase().includes(q) ||
+          (r.customer?.name || '').toLowerCase().includes(q) ||
+          (r.rider?.name || '').toLowerCase().includes(q) ||
+          r.status.toLowerCase().includes(q)
+      ),
+    [rides, q]
+  );
+
+  if (!adminUser || !getStoredToken()) {
+    return <AdminLoginScreen onLoginSuccess={(u) => setAdminUser(u)} />;
+  }
+
+  const pendingKycCount = kycProfiles.filter((p) => p.kycStatus === 'PENDING').length;
+  const openSosCount = sosAlerts.filter((s) => s.status !== 'RESOLVED').length;
 
   return (
-    <div className="min-h-screen flex bg-[#F4F5F8] text-[#111827] relative">
-      {/* Mobile Drawer Backdrop */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 z-40 backdrop-blur-xs lg:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
-      {/* Sidebar: Slide-out drawer on mobile (<lg), persistent on desktop (lg+) */}
+    <div className="min-h-screen bg-[#F5F7FA] flex text-[#111318]">
+      {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-[260px] bg-[#111318] text-gray-300 flex flex-col justify-between select-none transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 lg:w-[238px] lg:shrink-0 ${
-          mobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#111318] text-white flex flex-col justify-between transition-transform lg:static lg:translate-x-0 ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div>
-          <div className="px-6 py-6 flex items-center justify-between border-b border-white/10 bg-[#161920]">
-            <div className="flex items-center gap-3.5">
-              <BacrideBadgeLogo className="w-13 h-13" />
-              <div className="leading-tight">
-                <div className="font-display font-black text-white text-2xl tracking-tight">Bacride</div>
-                <div className="text-xs font-bold text-[#ffae2e] tracking-wide mt-0.5">{t('admin.consoleTitle')}</div>
+          <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <BacrideBadgeLogo className="w-9 h-7" />
+              <div>
+                <div className="font-display font-black text-lg text-[#ffae2e] leading-none">
+                  Bacride
+                </div>
+                <div className="text-[10px] text-gray-400 font-semibold mt-0.5">
+                  Admin Control Desk
+                </div>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
-              className="lg:hidden p-1.5 text-gray-400 hover:text-white rounded-lg hover:bg-white/10 cursor-pointer"
-              aria-label="Close menu"
+              className="lg:hidden p-1 text-gray-400 hover:text-white"
             >
-              <X size={18} weight="bold" />
+              <X size={18} />
             </button>
           </div>
 
-          <nav className="p-2.5 space-y-0.5 max-h-[calc(100vh-190px)] overflow-y-auto thin-scroll" aria-label="Admin sidebar navigation">
+          <nav className="p-3 space-y-1">
             {SIDEBAR_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = section === item.id;
+              const badge =
+                item.id === 'kyc' && pendingKycCount > 0
+                  ? pendingKycCount
+                  : item.id === 'sos' && openSosCount > 0
+                  ? openSosCount
+                  : 0;
               return (
                 <button
                   key={item.id}
@@ -218,1106 +376,594 @@ export function App() {
                     setSection(item.id);
                     setMobileMenuOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition cursor-pointer select-none ${
+                  className={`w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs font-bold transition cursor-pointer ${
                     active
-                      ? 'bg-gradient-to-r from-[#FFC554] via-[#FFAE2E] to-[#F59E0B] text-[#111318] font-black shadow-[0_4px_14px_rgba(255,174,46,0.35),inset_0_1.5px_1px_rgba(255,255,255,0.7)] border border-white/60'
-                      : 'text-gray-300 hover:bg-white/5 hover:text-white font-medium'
+                      ? 'bg-[#ffae2e] text-[#111318]'
+                      : 'text-gray-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5 truncate">
-                    <Icon size={16} weight={active ? 'fill' : 'duotone'} className={active ? 'text-[#111318]' : 'text-gray-400'} />
-                    <span className="truncate">{t(`admin.${item.id}`, { defaultValue: item.label })}</span>
+                  <span className="flex items-center gap-2.5">
+                    <Icon size={18} weight={active ? 'fill' : 'duotone'} />
+                    <span>{item.label}</span>
                   </span>
-                  {item.badge ? (
-                    <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none">
-                      {item.badge}
+                  {badge > 0 && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                        active ? 'bg-[#111318] text-white' : 'bg-red-500 text-white'
+                      }`}
+                    >
+                      {badge}
                     </span>
-                  ) : item.chevron ? (
-                    <CaretDown size={13} weight="bold" className={active ? 'text-[#111318]' : 'text-gray-500'} />
-                  ) : null}
+                  )}
                 </button>
               );
             })}
           </nav>
         </div>
 
-        <div className="px-4 pb-4 pt-2 border-t border-white/10 text-center">
-          <CharminarSkyline className="w-full h-14 mx-auto" />
-          <div className="text-xs font-bold text-white mt-1">{city} Operations</div>
-          <div className="text-[11px] text-emerald-400 font-medium flex items-center justify-center gap-1.5 mt-0.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span>System Online</span>
-          </div>
+        <div className="p-4 border-t border-white/10 space-y-2">
+          <div className="text-xs font-bold text-gray-300 truncate">{adminUser.name || adminUser.email}</div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full py-2 rounded-xl bg-white/10 hover:bg-red-500/20 text-red-300 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <SignOut size={15} weight="bold" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white/95 backdrop-blur-sm border-b border-gray-200/90 px-3 sm:px-8 py-3 sm:py-4.5 flex items-center justify-between gap-2 sm:gap-5 sticky top-0 z-20 shadow-xs">
-          <div className="flex items-center gap-2 lg:hidden shrink-0">
+      {/* Main Workspace */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Topbar */}
+        <header className="bg-white border-b border-gray-200 px-5 py-3.5 flex items-center justify-between gap-4 sticky top-0 z-20">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="p-2 rounded-xl text-gray-700 hover:bg-gray-100 cursor-pointer"
-              aria-label="Open sidebar menu"
+              className="lg:hidden p-2 rounded-xl bg-gray-100 text-gray-700"
             >
-              <List size={22} weight="bold" />
+              <List size={20} weight="bold" />
             </button>
-            <BacrideBadgeLogo className="w-9 h-9 sm:w-11 sm:h-11" />
-            <span className="hidden xs:inline sm:inline font-display font-black text-lg sm:text-xl text-gray-900 tracking-tight">Bacride</span>
+            <h1 className="font-display text-lg font-extrabold text-gray-900">
+              {SIDEBAR_ITEMS.find((i) => i.id === section)?.label || 'Dashboard'}
+            </h1>
           </div>
 
-          <div className="hidden lg:flex items-center gap-3.5 pr-6 border-r border-gray-200 shrink-0">
-            <BacrideBadgeLogo className="w-12 h-12" />
-            <div className="leading-tight">
-              <div className="flex items-center gap-2">
-                <span className="font-display font-black text-gray-900 text-xl tracking-tight">Bacride</span>
-                <span className="text-xs font-extrabold text-[#111318] bg-[#ffae2e] px-2.5 py-0.5 rounded-full uppercase tracking-wider">{t('admin.adminRole')}</span>
-              </div>
-              <div className="text-xs font-semibold text-gray-500 mt-0.5">{t('admin.centralConsole')}</div>
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-200 bg-gray-50 w-64">
+              <MagnifyingGlass size={15} className="text-gray-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search rider, user, booking..."
+                className="flex-1 bg-transparent text-xs font-medium focus:outline-none"
+              />
             </div>
-          </div>
-
-          <div className="relative flex-1 max-w-md min-w-0 sm:min-w-[220px]">
-            <MagnifyingGlass size={15} className="text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('admin.searchPlaceholder')}
-              className="w-full pl-9 pr-8 sm:pr-12 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:bg-white focus:border-amber-400"
-            />
-            <kbd className="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-gray-400 bg-white border border-gray-200 px-1.5 py-0.5 rounded">
-              ⌘K
-            </kbd>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <LanguageChip onClick={() => setLangOpen(true)} />
-            <label className="hidden sm:flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-gray-800 cursor-pointer">
-              <MapPin size={14} weight="duotone" className="text-amber-600" />
-              <select
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="bg-transparent focus:outline-none cursor-pointer"
-                aria-label="Select city"
-              >
-                <option>Hyderabad</option>
-                <option>Bengaluru</option>
-                <option>Chennai</option>
-                <option>Mumbai</option>
-              </select>
-            </label>
 
             <button
               type="button"
-              onClick={() => setSection('notifications')}
-              className="relative p-1.5 sm:p-2 rounded-lg hover:bg-gray-100 text-gray-600 cursor-pointer"
-              aria-label="Notifications"
+              onClick={() => void loadAllAdminData()}
+              disabled={loading}
+              className="px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
-              <Bell size={17} weight="duotone" />
-              <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 w-2 h-2 rounded-full bg-red-500" />
+              <ArrowClockwise size={14} weight="bold" className={loading ? 'animate-spin' : ''} />
+              <span>Refresh</span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => setSection('sos')}
-              className="flex items-center gap-1 sm:gap-1.5 btn-glass-primary px-3 py-1.5 rounded-full text-xs font-black shadow-sm cursor-pointer"
-            >
-              <Siren size={14} weight="fill" />
-              <span className="hidden sm:inline">{t('admin.sos')}</span>
-              <span className="w-4 h-4 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center font-bold">3</span>
-            </button>
-
-            <div className="flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2 border-l border-gray-200">
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gray-900 text-amber-400 font-bold text-xs flex items-center justify-center">
-                BA
-              </div>
-              <div className="hidden md:block leading-tight">
-                <div className="text-xs font-bold text-gray-900">{t('admin.adminRole')}</div>
-                <div className="text-[10px] text-gray-500">{t('admin.superAdmin')}</div>
-              </div>
-              <CaretDown size={13} className="text-gray-400 hidden sm:block" />
-            </div>
           </div>
         </header>
 
-        <main className="flex-1 p-3 sm:p-5 pb-24 lg:pb-6 space-y-4 max-w-[1460px] w-full mx-auto overflow-x-hidden">
-          {/* Mobile Quick City Bar */}
-          <div className="flex sm:hidden items-center justify-between bg-white border border-gray-200/80 rounded-xl px-3 py-2 shadow-2xs">
-            <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">{t('admin.operationsCity')}</span>
-            <label className="flex items-center gap-1.5 text-xs font-bold text-gray-900 cursor-pointer">
-              <MapPin size={14} weight="duotone" className="text-amber-600" />
-              <select
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="bg-transparent focus:outline-none cursor-pointer"
-                aria-label="Select operations city"
-              >
-                <option>Hyderabad</option>
-                <option>Bengaluru</option>
-                <option>Chennai</option>
-                <option>Mumbai</option>
-              </select>
-            </label>
-          </div>
+        {/* Page Body */}
+        <main className="p-5 space-y-5 flex-1 overflow-y-auto">
           {section === 'dashboard' && (
             <>
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                  <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">Dashboard</h1>
-                  <p className="text-xs text-gray-500">Bacride Ride Booking &amp; Parcel Delivery Platform</p>
-                </div>
-
-                <div className="flex items-center gap-2 overflow-x-auto thin-scroll max-w-full pb-1 sm:pb-0">
-                  <div className="bg-white border border-gray-200 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-gray-700 flex items-center gap-1.5 shadow-2xs shrink-0">
-                    <CalendarBlank size={14} weight="duotone" className="text-amber-600" />
-                    <span>Today, 25 Nov 2026</span>
-                    <CaretDown size={12} className="text-gray-400" />
-                  </div>
-                  <div className="bg-white/80 backdrop-blur-md border border-gray-200/90 rounded-full p-0.5 inline-flex shadow-xs shrink-0">
-                    {(['Today', 'This Week', 'This Month', 'Custom'] as const).map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => setDateRange(r)}
-                        className={`px-3 py-1 rounded-full text-xs transition cursor-pointer shrink-0 ${
-                          dateRange === r
-                            ? 'btn-glass-primary font-black shadow-xs'
-                            : 'text-gray-600 hover:text-gray-900 font-semibold'
-                        }`}
-                      >
-                        {r}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3">
-                {ADMIN_KPIS.map((kpi, idx) => {
-                  const icons = [Users, UserCheck, Clock, CarProfile, Wallet, Warning];
-                  const KpiIcon = icons[idx];
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+                {[
+                  { label: 'Total Users', value: stats?.totalUsers ?? 0, icon: Users },
+                  { label: 'Total Riders', value: stats?.totalRiders ?? 0, icon: UserCheck },
+                  { label: 'Total Rides', value: stats?.totalRides ?? 0, icon: CarProfile },
+                  { label: 'Active Rides', value: stats?.activeRides ?? 0, icon: Broadcast },
+                  { label: 'Pending KYC', value: pendingKycCount, icon: ShieldCheck },
+                  { label: 'Revenue', value: `₹${(stats?.revenue ?? 0).toLocaleString('en-IN')}`, icon: CurrencyInr },
+                ].map((kpi) => {
+                  const Icon = kpi.icon;
                   return (
-                    <div key={kpi.label} className="bg-white rounded-xl border border-gray-200/80 p-3.5 shadow-2xs flex items-start gap-3">
-                      <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${kpi.iconBg}`}>
-                        <KpiIcon size={17} weight="duotone" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-[11px] font-medium text-gray-500 truncate">{kpi.label}</div>
-                        <div className="text-lg font-extrabold text-gray-900 leading-tight mt-0.5">{kpi.value}</div>
-                        <div className="text-[10px] mt-0.5 flex items-center gap-1">
-                          {kpi.live ? (
-                            <span className="text-emerald-600 font-bold inline-flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                              {kpi.delta}
-                            </span>
-                          ) : (
-                            <span className={kpi.positive ? 'text-emerald-600 font-bold' : 'text-red-500 font-bold'}>
-                              {kpi.positive ? '↑' : '↓'} {kpi.delta}
-                            </span>
-                          )}
-                          {kpi.note && <span className="text-gray-400">{kpi.note}</span>}
-                        </div>
+                    <div
+                      key={kpi.label}
+                      className="bg-white rounded-2xl border border-gray-200 p-4 shadow-2xs"
+                    >
+                      <div className="flex items-center justify-between text-gray-500">
+                        <span className="text-[11px] font-bold">{kpi.label}</span>
+                        <Icon size={17} weight="duotone" className="text-amber-600" />
+                      </div>
+                      <div className="font-display text-2xl font-black text-gray-900 mt-1.5">
+                        {kpi.value}
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-                <div className="xl:col-span-7 bg-white rounded-xl border border-gray-200/80 p-4 shadow-2xs flex flex-col">
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div className="flex items-center gap-2">
-                      <h2 className="font-bold text-sm text-gray-900">Live Map – {city}</h2>
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Live
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <select
-                        value={vehicleFilter}
-                        onChange={(e) => setVehicleFilter(e.target.value)}
-                        className="text-xs font-semibold bg-white border border-gray-200 rounded-lg px-2.5 py-1 text-gray-700 focus:outline-none cursor-pointer"
-                        aria-label="Filter vehicles on map"
-                      >
-                        <option>All Vehicles</option>
-                        <option>Bike Rides</option>
-                        <option>Auto Rides</option>
-                        <option>Cab Rides</option>
-                        <option>Parcel Delivery</option>
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => setSection('tracking')}
-                        className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 cursor-pointer"
-                        aria-label="Expand live tracking"
-                      >
-                        <ArrowsOutSimple size={14} weight="bold" />
-                      </button>
-                    </div>
-                  </div>
-                  <AdminCityMap mode="dashboard" className="flex-1 min-h-[305px]" />
+              <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-display text-sm font-extrabold text-gray-900">
+                    Pending Rider KYC Approvals ({pendingKycCount})
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setSection('kyc')}
+                    className="text-xs font-bold text-amber-700 hover:underline cursor-pointer"
+                  >
+                    View All KYC →
+                  </button>
                 </div>
-
-                <div className="xl:col-span-5 flex flex-col gap-4">
-                  <div className="bg-white rounded-xl border border-gray-200/80 p-4 shadow-2xs">
-                    <div className="flex items-center justify-between mb-1">
-                      <div className="flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
-                          <CurrencyInr size={13} weight="bold" />
-                        </span>
-                        <h2 className="font-bold text-sm text-gray-900">Revenue Overview</h2>
-                      </div>
-                      <div className="inline-flex bg-gray-100 rounded-lg p-0.5">
-                        {(['Daily', 'Weekly', 'Monthly'] as const).map((p) => (
+                {kycProfiles.filter((p) => p.kycStatus === 'PENDING').length === 0 ? (
+                  <div className="text-xs text-gray-500 py-4">No pending rider KYC applications.</div>
+                ) : (
+                  <div className="divide-y divide-gray-100">
+                    {kycProfiles
+                      .filter((p) => p.kycStatus === 'PENDING')
+                      .slice(0, 5)
+                      .map((p) => (
+                        <div key={p.id} className="py-3 flex items-center justify-between gap-3">
+                          <div>
+                            <div className="text-xs font-bold text-gray-900">
+                              {p.user.name || p.user.email} • {p.vehicleType}
+                            </div>
+                            <div className="text-[11px] text-gray-500">
+                              Plate: {p.vehicleNumber || 'Not set'} • Docs: {p.documents.length} uploaded
+                            </div>
+                          </div>
                           <button
-                            key={p}
                             type="button"
-                            onClick={() => setRevPeriod(p)}
-                            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer ${
-                              revPeriod === p ? 'bg-[#ffae2e] text-[#111318] font-bold' : 'text-gray-600'
-                            }`}
+                            onClick={() => setSelectedRider(p)}
+                            className="px-3 py-1.5 rounded-full bg-[#ffae2e] text-[#111318] text-xs font-extrabold cursor-pointer"
                           >
-                            {p}
+                            Review Docs
                           </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex items-baseline gap-2 justify-end mb-1">
-                      <span className="text-sm font-extrabold text-gray-900">₹28,76,540</span>
-                      <span className="text-[11px] font-bold text-emerald-600">↑ +12.9%</span>
-                    </div>
-                    <RevenueChart period={revPeriod} />
+                        </div>
+                      ))}
                   </div>
-
-                  <div className="bg-white rounded-xl border border-gray-200/80 p-4 shadow-2xs flex-1 flex flex-col justify-between">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
-                          <Package size={14} weight="duotone" />
-                        </span>
-                        <h2 className="font-bold text-sm text-gray-900">Bookings by Type</h2>
-                      </div>
-                      <span className="text-[11px] text-gray-500 font-medium">
-                        Total Bookings: <strong className="text-gray-900">56,720</strong>
-                      </span>
-                    </div>
-                    <BookingsDonut />
-                  </div>
-                </div>
+                )}
               </div>
 
-              <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-                <div className="xl:col-span-6 bg-white rounded-xl border border-gray-200/80 p-4 shadow-2xs">
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="font-bold text-sm text-gray-900">Recent Rides</h2>
-                    <button type="button" onClick={() => setSection('rides')} className="text-xs font-bold text-amber-600 hover:underline cursor-pointer">
-                      View All Rides →
-                    </button>
-                  </div>
-                  <div className="table-wrapper" tabIndex={0} role="region" aria-label="Recent rides table">
-                    <table className="w-full text-left text-[11px]">
-                      <thead className="text-gray-400 border-b border-gray-100">
-                        <tr>
-                          <th className="py-2 pr-2 font-semibold">#</th>
-                          <th className="py-2 px-2 font-semibold">Booking ID</th>
-                          <th className="py-2 px-2 font-semibold">Type</th>
-                          <th className="py-2 px-2 font-semibold">Customer</th>
-                          <th className="py-2 px-2 font-semibold">Partner</th>
-                          <th className="py-2 px-2 font-semibold">Route</th>
-                          <th className="py-2 px-2 font-semibold">Fare</th>
-                          <th className="py-2 pl-2 font-semibold text-right">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-100">
-                        {RECENT_RIDES.filter((r) =>
-                          !searchQuery ||
-                          r.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          r.customer.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          r.route.toLowerCase().includes(searchQuery.toLowerCase())
-                        ).map((r, i) => (
-                          <tr key={r.id} className="hover:bg-gray-50/70">
-                            <td className="py-2 pr-2 text-gray-400">{i + 1}</td>
-                            <td className="py-2 px-2 font-bold text-gray-800">{r.id}</td>
-                            <td className="py-2 px-2">
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-800 font-semibold">
-                                <RealisticVehicleIcon type={r.type} className="w-4 h-3" />
-                                <span>{r.type}</span>
-                              </span>
-                            </td>
-                            <td className="py-2 px-2 text-gray-700">{r.customer}</td>
-                            <td className="py-2 px-2 text-gray-700">{r.partner}</td>
-                            <td className="py-2 px-2 text-gray-600 truncate max-w-[145px]">{r.route}</td>
-                            <td className="py-2 px-2 font-bold text-gray-900">₹{r.fare}</td>
-                            <td className="py-2 pl-2 text-right">
-                              <span className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold ${statusBadge(r.status)}`}>
-                                {r.status}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div className="xl:col-span-3 bg-white rounded-xl border border-gray-200/80 p-4 shadow-2xs">
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="font-bold text-sm text-gray-900">
-                      Pending KYC Verification <span className="text-gray-500 font-semibold">(84)</span>
-                    </h2>
-                    <button type="button" onClick={() => setSection('kyc')} className="text-xs font-bold text-amber-600 hover:underline cursor-pointer">
-                      View All →
-                    </button>
-                  </div>
-                  <div className="space-y-2.5">
-                    {kycList.map((k) => (
-                      <div key={k.id} className="flex items-center justify-between gap-2 pb-2 border-b border-gray-100 last:border-0 last:pb-0">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <img src={`${import.meta.env.BASE_URL}assets/avatar-arif.png`} alt={k.name} className="w-8 h-8 rounded-full object-cover shrink-0 border border-gray-200" />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1">
-                              <span className="text-xs font-bold text-gray-900 truncate">{k.name}</span>
-                              <span className="text-[10px] bg-amber-50 text-amber-800 px-1.5 rounded font-semibold">{k.vehicleType}</span>
-                            </div>
-                            <div className="text-[10px] text-gray-400">Applied: {k.appliedOn}</div>
-                          </div>
-                        </div>
-                        {k.status === 'Pending' ? (
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleKycAction(k.id, 'Approved')}
-                              className="px-2 py-1 rounded bg-[#ffae2e] hover:bg-[#f09f20] text-[#111318] font-bold text-[10px] cursor-pointer"
-                            >
-                              Review
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleKycAction(k.id, 'Rejected')}
-                              className="px-2 py-1 rounded border border-red-200 text-red-600 hover:bg-red-50 font-semibold text-[10px] cursor-pointer"
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        ) : (
-                          <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${statusBadge(k.status)}`}>
-                            {k.status}
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="xl:col-span-3 bg-white rounded-xl border border-gray-200/80 p-4 shadow-2xs">
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="font-bold text-sm text-gray-900 flex items-center gap-1.5">
-                      <Siren size={16} weight="duotone" className="text-red-600" />
-                      <span>SOS Alerts (3)</span>
-                    </h2>
-                    <button type="button" onClick={() => setSection('sos')} className="text-xs font-bold text-red-600 hover:underline cursor-pointer">
-                      View All →
-                    </button>
-                  </div>
-                  <div className="space-y-2.5">
-                    {SOS_ALERTS.map((alert) => (
-                      <div key={alert.id} className="rounded-xl border border-red-100 bg-red-50/40 p-2.5 flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          {alert.live && (
-                            <span className="inline-block px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-bold mb-0.5">
-                              Live
+              <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
+                <h2 className="font-display text-sm font-extrabold text-gray-900">Recent Rides</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-gray-200 text-gray-500">
+                        <th className="py-2 pr-3">Code</th>
+                        <th className="py-2 pr-3">Customer</th>
+                        <th className="py-2 pr-3">Rider</th>
+                        <th className="py-2 pr-3">Vehicle</th>
+                        <th className="py-2 pr-3">Fare</th>
+                        <th className="py-2">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {rides.slice(0, 10).map((r) => (
+                        <tr key={r.id}>
+                          <td className="py-2.5 pr-3 font-bold">{r.bookingCode}</td>
+                          <td className="py-2.5 pr-3">{r.customer?.name || r.customer?.email || '-'}</td>
+                          <td className="py-2.5 pr-3">{r.rider?.name || 'Unassigned'}</td>
+                          <td className="py-2.5 pr-3">{r.vehicleType}</td>
+                          <td className="py-2.5 pr-3 font-bold">₹{Number(r.finalFare ?? r.estimatedFare)}</td>
+                          <td className="py-2.5">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800">
+                              {r.status}
                             </span>
-                          )}
-                          <div className="text-[11px] font-extrabold text-gray-900 truncate">{alert.title}</div>
-                          <div className="text-[10px] text-gray-600 truncate">{alert.location}</div>
-                          <div className="text-[9px] text-gray-400">{alert.timeAgo}</div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => openSosModal(alert.id)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#ffae2e] hover:bg-[#f09f20] text-[#111318] font-bold text-[11px] shrink-0 cursor-pointer"
-                        >
-                          Respond
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </>
           )}
 
-          {section === 'operations' && (
-            <div className="space-y-4">
+          {(section === 'kyc' || section === 'partners') && (
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h1 className="text-xl font-extrabold text-gray-900">Live Dispatch &amp; Operations</h1>
-                  <p className="text-xs text-gray-500">Monitor, assign and manage live rides &amp; parcel requests</p>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5">
-                  <MapPin size={13} weight="fill" className="text-amber-500" />
-                  <span>{city}</span>
-                </span>
-              </div>
-
-              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs space-y-4">
                 <div className="flex gap-2">
-                  {[
-                    { id: 'Queue' as const, label: 'Trip Queue (32)' },
-                    { id: 'Active' as const, label: 'Active (1,268)' },
-                    { id: 'Scheduled' as const, label: 'Scheduled (166)' },
-                  ].map((t) => (
+                  {(['PENDING', 'APPROVED', 'REJECTED'] as const).map((tab) => (
                     <button
-                      key={t.id}
+                      key={tab}
                       type="button"
-                      onClick={() => setDispatchTab(t.id)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                        dispatchTab === t.id ? 'bg-[#ffae2e] text-[#111318]' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      onClick={() => setKycTab(tab)}
+                      className={`px-4 py-2 rounded-full text-xs font-extrabold cursor-pointer ${
+                        kycTab === tab ? 'bg-[#111318] text-white' : 'bg-gray-100 text-gray-700'
                       }`}
                     >
-                      {t.label}
+                      {tab} ({kycProfiles.filter((p) => p.kycStatus === tab).length})
                     </button>
                   ))}
                 </div>
+              </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                  <div className="lg:col-span-5 space-y-2.5">
-                    {DISPATCH_QUEUE.map((q) => {
-                      const assigned = assignedIds.includes(q.id);
-                      return (
-                        <div key={q.id} className="rounded-xl border border-gray-200 p-3 flex items-center justify-between gap-3 hover:border-amber-300">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-extrabold text-gray-900">#{q.id}</span>
-                              <span className="text-[11px] font-semibold text-gray-600">• {q.type}</span>
-                            </div>
-                            <div className="text-xs font-medium text-gray-800 mt-0.5">{q.route}</div>
-                            <div className="text-[11px] text-gray-500 mt-0.5">
-                              {q.dist} · <strong className="text-gray-900">₹{q.fare}</strong>
-                            </div>
-                          </div>
-                          <div className="text-right space-y-1.5">
-                            <div className="text-[10px] text-gray-400">{q.ago}</div>
-                            <button
-                              type="button"
-                              onClick={() => setAssignedIds((prev) => (assigned ? prev : [...prev, q.id]))}
-                              className={`px-3 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
-                                assigned ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[#ffae2e] text-[#111318] hover:bg-[#f09f20]'
-                              }`}
-                            >
-                              <span>{assigned ? 'Assigned' : 'Assign'}</span>
-                              {assigned && <Check size={11} weight="bold" />}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-gray-200 text-gray-500">
+                      <th className="py-2.5 pr-3">Rider</th>
+                      <th className="py-2.5 pr-3">Vehicle &amp; Plate</th>
+                      <th className="py-2.5 pr-3">Bank / IFSC</th>
+                      <th className="py-2.5 pr-3">S3 Docs</th>
+                      <th className="py-2.5 pr-3">Status</th>
+                      <th className="py-2.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {filteredKyc.map((p) => (
+                      <tr key={p.id}>
+                        <td className="py-3 pr-3">
+                          <div className="font-bold text-gray-900">{p.user.name || 'Unnamed'}</div>
+                          <div className="text-[11px] text-gray-500">{p.user.email || p.user.phone}</div>
+                        </td>
+                        <td className="py-3 pr-3">
+                          <div className="font-bold">{p.vehicleType} • {p.vehicleModel || '-'}</div>
+                          <div className="text-[11px] text-gray-500">{p.vehicleNumber || 'No plate'}</div>
+                        </td>
+                        <td className="py-3 pr-3">
+                          <div>{p.bankName || '-'}</div>
+                          <div className="text-[11px] text-gray-500">{p.ifscCode || '-'}</div>
+                        </td>
+                        <td className="py-3 pr-3 font-bold">{p.documents.length} files</td>
+                        <td className="py-3 pr-3">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                              p.kycStatus === 'APPROVED'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : p.kycStatus === 'REJECTED'
+                                ? 'bg-red-50 text-red-700'
+                                : 'bg-amber-50 text-amber-800'
+                            }`}
+                          >
+                            {p.kycStatus}
+                          </span>
+                        </td>
+                        <td className="py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRider(p)}
+                            className="px-3 py-1.5 rounded-full bg-[#ffae2e] text-[#111318] font-extrabold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Eye size={13} weight="bold" />
+                            <span>Review</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {filteredKyc.length === 0 && (
+                  <div className="text-center py-8 text-xs text-gray-500">
+                    No rider profiles in {kycTab} status.
                   </div>
-
-                  <div className="lg:col-span-7 relative">
-                    <div className="absolute top-3 right-3 z-10 bg-[#111318] text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow">
-                      Active Rides: 1,268
-                    </div>
-                    <AdminCityMap mode="dispatch" className="h-[340px]" />
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           )}
 
-          {section === 'kyc' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h1 className="text-xl font-extrabold text-gray-900">Partner KYC &amp; Verification</h1>
-                  <p className="text-xs text-gray-500">Review partner registrations and uploaded documents</p>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5">
-                  <MapPin size={13} weight="fill" className="text-amber-500" />
-                  <span>{city}</span>
-                </span>
-              </div>
-
-              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex gap-2">
-                    {[
-                      { id: 'Pending' as const, label: `Pending Review (${72 + kycList.filter((k) => k.status === 'Pending').length})` },
-                      { id: 'Approved' as const, label: `Approved (${18344 + kycList.filter((k) => k.status === 'Approved').length})` },
-                      { id: 'Rejected' as const, label: `Rejected (${312 + kycList.filter((k) => k.status === 'Rejected').length})` },
-                    ].map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setKycTab(t.id)}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                          kycTab === t.id ? 'bg-[#ffae2e] text-[#111318]' : 'bg-gray-100 text-gray-600'
-                        }`}
-                      >
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="relative w-64">
-                    <MagnifyingGlass size={14} className="text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="search"
-                      placeholder="Search partner, phone, vehicle..."
-                      className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:border-amber-400"
-                    />
-                  </div>
-                </div>
-
-                <div className="table-wrapper" tabIndex={0} role="region" aria-label="Partner KYC requests">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50 text-gray-500 border-b border-gray-200">
-                      <tr>
-                        <th className="py-2.5 px-3 font-semibold">Partner</th>
-                        <th className="py-2.5 px-3 font-semibold">Vehicle</th>
-                        <th className="py-2.5 px-3 font-semibold">Documents</th>
-                        <th className="py-2.5 px-3 font-semibold">Applied On</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Action</th>
+          {section === 'users' && (
+            <div className="bg-white rounded-2xl border border-gray-200 p-5">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-gray-200 text-gray-500">
+                      <th className="py-2.5 pr-3">Customer</th>
+                      <th className="py-2.5 pr-3">Contact</th>
+                      <th className="py-2.5 pr-3">Wallet</th>
+                      <th className="py-2.5 pr-3">Rides / Parcels</th>
+                      <th className="py-2.5 pr-3">Status</th>
+                      <th className="py-2.5">Joined</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {filteredUsers.map((u) => (
+                      <tr key={u.id}>
+                        <td className="py-3 pr-3 font-bold text-gray-900">{u.name || 'Customer'}</td>
+                        <td className="py-3 pr-3 text-gray-600">{u.email || u.phone || '-'}</td>
+                        <td className="py-3 pr-3 font-bold">₹{Number(u.wallet?.balance ?? 0)}</td>
+                        <td className="py-3 pr-3">
+                          {u._count?.customerRides ?? 0} rides • {u._count?.customerParcels ?? 0} parcels
+                        </td>
+                        <td className="py-3 pr-3">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">
+                            {u.status}
+                          </span>
+                        </td>
+                        <td className="py-3 text-gray-500">{new Date(u.createdAt).toLocaleDateString()}</td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {kycList
-                        .filter((k) => (kycTab === 'Pending' ? true : k.status === kycTab))
-                        .map((k) => (
-                          <tr key={k.id} className="hover:bg-gray-50/60">
-                            <td className="py-3 px-3">
-                              <div className="flex items-center gap-2.5">
-                                <img src={`${import.meta.env.BASE_URL}assets/avatar-arif.png`} alt={k.name} className="w-8 h-8 rounded-full object-cover border border-gray-200" />
-                                <div>
-                                  <div className="font-bold text-gray-900">{k.name}</div>
-                                  <div className="text-[11px] text-gray-400">{k.partnerId}</div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-3 px-3">
-                              <div className="font-semibold text-gray-800">{k.vehicleType}</div>
-                              <div className="text-[11px] text-gray-500">{k.vehicleNumber}</div>
-                            </td>
-                            <td className="py-3 px-3">
-                              <div className="flex flex-wrap gap-1">
-                                {k.docs.map((d) => (
-                                  <span key={d} className="px-2 py-0.5 rounded bg-gray-100 border border-gray-200 text-[10px] font-bold text-gray-700">
-                                    {d}
-                                  </span>
-                                ))}
-                              </div>
-                            </td>
-                            <td className="py-3 px-3 text-gray-600">{k.appliedOn}</td>
-                            <td className="py-3 px-3 text-right">
-                              {k.status === 'Pending' ? (
-                                <div className="inline-flex gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleKycAction(k.id, 'Approved')}
-                                    className="px-3 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] cursor-pointer"
-                                  >
-                                    Approve
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleKycAction(k.id, 'Rejected')}
-                                    className="px-3 py-1 rounded-md border border-red-200 text-red-600 hover:bg-red-50 font-bold text-[11px] cursor-pointer"
-                                  >
-                                    Reject
-                                  </button>
-                                </div>
-                              ) : (
-                                <span className={`px-2.5 py-1 rounded-md border text-[11px] font-bold ${statusBadge(k.status)}`}>
-                                  {k.status}
-                                </span>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
 
-          {section === 'parcels' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h1 className="text-xl font-extrabold text-gray-900">Parcel Orders</h1>
-                  <p className="text-xs text-gray-500">Manage parcel bookings, tracking and proof of delivery</p>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5">
-                  <MapPin size={13} weight="fill" className="text-amber-500" />
-                  <span>{city}</span>
-                </span>
-              </div>
-
-              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      { id: 'All' as const, label: 'All (4,928)' },
-                      { id: 'Picked Up' as const, label: 'Picked Up (142)' },
-                      { id: 'In Transit' as const, label: 'In Transit (198)' },
-                      { id: 'Delivered' as const, label: 'Delivered (4,518)' },
-                      { id: 'Cancelled' as const, label: 'Cancelled (70)' },
-                    ].map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setParcelTab(t.id)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                          parcelTab === t.id ? 'bg-[#ffae2e] text-[#111318]' : 'bg-gray-100 text-gray-600'
-                        }`}
-                      >
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="relative w-60">
-                    <MagnifyingGlass size={14} className="text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="search"
-                      placeholder="Search by order ID, sender, receiver..."
-                      className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:border-amber-400"
-                    />
-                  </div>
-                </div>
-
-                <div className="table-wrapper" tabIndex={0} role="region" aria-label="Parcel orders">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50 text-gray-500 border-b border-gray-200">
-                      <tr>
-                        <th className="py-2.5 px-3 font-semibold">Order ID</th>
-                        <th className="py-2.5 px-3 font-semibold">Parcel Details</th>
-                        <th className="py-2.5 px-3 font-semibold">Sender → Receiver</th>
-                        <th className="py-2.5 px-3 font-semibold">Partner</th>
-                        <th className="py-2.5 px-3 font-semibold">Amount</th>
-                        <th className="py-2.5 px-3 font-semibold">Status</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Proof</th>
+          {section === 'rides' && (
+            <div className="bg-white rounded-2xl border border-gray-200 p-5">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-gray-200 text-gray-500">
+                      <th className="py-2.5 pr-3">Booking</th>
+                      <th className="py-2.5 pr-3">Customer</th>
+                      <th className="py-2.5 pr-3">Rider</th>
+                      <th className="py-2.5 pr-3">Route</th>
+                      <th className="py-2.5 pr-3">Distance / Fare</th>
+                      <th className="py-2.5">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {filteredRides.map((r) => (
+                      <tr key={r.id}>
+                        <td className="py-3 pr-3 font-bold">#{r.bookingCode}</td>
+                        <td className="py-3 pr-3">{r.customer?.name || r.customer?.email || '-'}</td>
+                        <td className="py-3 pr-3">{r.rider?.name || 'Searching'}</td>
+                        <td className="py-3 pr-3 max-w-xs truncate">
+                          {r.pickupAddress} → {r.dropAddress}
+                        </td>
+                        <td className="py-3 pr-3 font-bold">
+                          {r.distanceKm} km • ₹{Number(r.finalFare ?? r.estimatedFare)}
+                        </td>
+                        <td className="py-3">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-800">
+                            {r.status}
+                          </span>
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {PARCEL_ORDERS.filter((p) => parcelTab === 'All' || p.status === parcelTab).map((p) => (
-                        <tr key={p.id} className="hover:bg-gray-50/60">
-                          <td className="py-3 px-3 font-bold text-gray-900">{p.id}</td>
-                          <td className="py-3 px-3 text-gray-700 font-medium">{p.details}</td>
-                          <td className="py-3 px-3 text-gray-700">
-                            {p.sender} <span className="text-gray-400">→</span> {p.receiver}
-                          </td>
-                          <td className="py-3 px-3 text-gray-700">{p.partner}</td>
-                          <td className="py-3 px-3 font-bold text-gray-900">₹{p.amount}</td>
-                          <td className="py-3 px-3">
-                            <span className={`px-2.5 py-0.5 rounded-md border text-[11px] font-semibold ${statusBadge(p.status)}`}>
-                              {p.status}
-                            </span>
-                          </td>
-                          <td className="py-3 px-3 text-right">
-                            {p.hasProof ? (
-                              <button
-                                type="button"
-                                onClick={() => openPodModal(p.id)}
-                                className="inline-block rounded-md overflow-hidden border border-gray-200 hover:ring-2 hover:ring-amber-400 cursor-pointer"
-                                aria-label={`View proof of delivery for ${p.id}`}
-                              >
-                                <img src={`${import.meta.env.BASE_URL}assets/pod-thumb.png`} alt="POD" className="w-7 h-7 object-cover" />
-                              </button>
-                            ) : (
-                              <span className="text-[11px] text-gray-400">—</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </table>
               </div>
+            </div>
+          )}
+
+          {section === 'tracking' && (
+            <div className="bg-white rounded-2xl border border-gray-200 p-4 h-[540px]">
+              <AdminCityMap />
             </div>
           )}
 
           {section === 'finance' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h1 className="text-xl font-extrabold text-gray-900">Payouts &amp; Withdrawals</h1>
-                  <p className="text-xs text-gray-500">Manage partner withdrawal requests and payout history</p>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5">
-                  <MapPin size={13} weight="fill" className="text-amber-500" />
-                  <span>{city}</span>
-                </span>
-              </div>
-
-              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex gap-2">
-                    {[
-                      { id: 'Pending' as const, label: `Withdrawal Requests (${20 + payoutList.filter((p) => p.status === 'Pending').length})` },
-                      { id: 'Processed' as const, label: `Processed (${1842 + payoutList.filter((p) => p.status === 'Processed').length})` },
-                      { id: 'Failed' as const, label: `Failed (${12 + payoutList.filter((p) => p.status === 'Failed').length})` },
-                    ].map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setPayoutTab(t.id)}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                          payoutTab === t.id ? 'bg-[#ffae2e] text-[#111318]' : 'bg-gray-100 text-gray-600'
-                        }`}
-                      >
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="relative w-60">
-                    <MagnifyingGlass size={14} className="text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="search"
-                      placeholder="Search by partner, UPI, reference..."
-                      className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:border-amber-400"
-                    />
-                  </div>
-                </div>
-
-                <div className="table-wrapper" tabIndex={0} role="region" aria-label="Payout requests">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50 text-gray-500 border-b border-gray-200">
-                      <tr>
-                        <th className="py-2.5 px-3 font-semibold">Request ID</th>
-                        <th className="py-2.5 px-3 font-semibold">Partner</th>
-                        <th className="py-2.5 px-3 font-semibold">Amount</th>
-                        <th className="py-2.5 px-3 font-semibold">Method</th>
-                        <th className="py-2.5 px-3 font-semibold">Requested On</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {payoutList
-                        .filter((p) => (payoutTab === 'Pending' ? true : p.status === payoutTab))
-                        .map((p) => (
-                          <tr key={p.id} className="hover:bg-gray-50/60">
-                            <td className="py-3 px-3 font-bold text-gray-900">{p.id}</td>
-                            <td className="py-3 px-3">
-                              <span className="font-bold text-gray-900">{p.partnerName}</span>{' '}
-                              <span className="text-gray-400">({p.partnerId})</span>
-                            </td>
-                            <td className="py-3 px-3 font-extrabold text-gray-900">₹{p.amount.toLocaleString('en-IN')}</td>
-                            <td className="py-3 px-3">
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-semibold text-[11px]">
-                                <CreditCard size={12} weight="duotone" /> {p.method}
-                              </span>
-                            </td>
-                            <td className="py-3 px-3 text-gray-600">{p.requestedOn}</td>
-                            <td className="py-3 px-3 text-right">
-                              {p.status === 'Pending' ? (
-                                <div className="inline-flex gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => handlePayoutAction(p.id, 'Processed')}
-                                    className="px-3 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] cursor-pointer"
-                                  >
-                                    Approve
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handlePayoutAction(p.id, 'Failed')}
-                                    className="px-3 py-1 rounded-md border border-red-200 text-red-600 hover:bg-red-50 font-bold text-[11px] cursor-pointer"
-                                  >
-                                    Reject
-                                  </button>
-                                </div>
-                              ) : (
-                                <span className={`px-2.5 py-1 rounded-md border text-[11px] font-bold ${statusBadge(p.status)}`}>
-                                  {p.status}
-                                </span>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {section === 'fare' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h1 className="text-xl font-extrabold text-gray-900">Fare &amp; Commission Configuration</h1>
-                  <p className="text-xs text-gray-500">Configure fares, vehicle types, zones, surge and commission rules</p>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5">
-                  <MapPin size={13} weight="fill" className="text-amber-500" />
-                  <span>{city}</span>
-                </span>
-              </div>
-
-              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs space-y-4">
-                <div className="flex flex-wrap gap-2 border-b border-gray-100 pb-3">
-                  {['Fare Settings', 'Vehicle Types', 'Weight Slabs (Parcel)', 'Zones', 'Commission', 'Surge & Incentives'].map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => setFareTab(tab)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                        fareTab === tab ? 'bg-[#ffae2e] text-[#111318]' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                      }`}
-                    >
-                      {tab}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                  <div className="lg:col-span-3 space-y-1.5">
-                    <div className="text-xs font-bold text-gray-700 mb-2">Vehicle Type</div>
-                    {Object.keys(fareConfigs).map((vt) => {
-                      const active = fareVehicle === vt;
-                      const iconKey = vt.includes('Bike') ? 'Bike' : vt.includes('Auto') ? 'Auto' : vt.includes('Sedan') ? 'Sedan' : vt.includes('SUV') ? 'SUV' : 'Mini';
-                      return (
-                        <button
-                          key={vt}
-                          type="button"
-                          onClick={() => setFareVehicle(vt)}
-                          className={`w-full px-3 py-2.5 rounded-xl border flex items-center gap-2.5 text-xs font-bold transition cursor-pointer ${
-                            active ? 'bg-[#FFFBEB] border-[#ffae2e] text-gray-900' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
-                          }`}
-                        >
-                          <RealisticVehicleIcon type={iconKey} className="w-7 h-4" />
-                          <span>{vt}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="lg:col-span-5 rounded-xl border border-gray-200 p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-extrabold text-gray-900">Fare Rules – {fareVehicle}</h2>
-                      <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          {...({ switch: '' } as React.InputHTMLAttributes<HTMLInputElement>)}
-                          checked={activeFare.active}
-                          onChange={(e) => updateFareField('active', e.target.checked)}
-                          className="w-8 h-4"
-                        />
-                        <span>Active</span>
-                      </label>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                      <label className="space-y-1 block">
-                        <span className="text-[11px] font-semibold text-gray-600 block">Base Fare</span>
-                        <div className="flex items-center border border-gray-200 rounded-lg px-2.5 py-1.5 bg-gray-50">
-                          <span className="text-gray-400 mr-1.5">₹</span>
-                          <input
-                            type="text"
-                            value={activeFare.baseFare}
-                            onChange={(e) => updateFareField('baseFare', e.target.value)}
-                            className="w-full font-bold text-gray-900 bg-transparent focus:outline-none"
-                          />
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
+              <h2 className="font-display text-sm font-extrabold text-gray-900">Rider Payout Requests</h2>
+              <div className="divide-y divide-gray-100">
+                {payouts.length === 0 ? (
+                  <div className="text-xs text-gray-500 py-6 text-center">No payout requests yet.</div>
+                ) : (
+                  payouts.map((p) => (
+                    <div key={p.id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                      <div>
+                        <div className="font-bold text-gray-900">
+                          {p.riderProfile?.user?.name || 'Partner'} • ₹{Number(p.amount)}
                         </div>
-                      </label>
-                      <label className="space-y-1 block">
-                        <span className="text-[11px] font-semibold text-gray-600 block">Per Km</span>
-                        <div className="flex items-center border border-gray-200 rounded-lg px-2.5 py-1.5 bg-gray-50">
-                          <span className="text-gray-400 mr-1.5">₹</span>
-                          <input
-                            type="text"
-                            value={activeFare.perKm}
-                            onChange={(e) => updateFareField('perKm', e.target.value)}
-                            className="w-full font-bold text-gray-900 bg-transparent focus:outline-none"
-                          />
+                        <div className="text-[11px] text-gray-500">
+                          {p.method} • {p.destination} • {p.status}
                         </div>
-                      </label>
-                      <label className="space-y-1 block">
-                        <span className="text-[11px] font-semibold text-gray-600 block">Per Minute (Ride Time)</span>
-                        <div className="flex items-center border border-gray-200 rounded-lg px-2.5 py-1.5 bg-gray-50">
-                          <span className="text-gray-400 mr-1.5">₹</span>
-                          <input
-                            type="text"
-                            value={activeFare.perMin}
-                            onChange={(e) => updateFareField('perMin', e.target.value)}
-                            className="w-full font-bold text-gray-900 bg-transparent focus:outline-none"
-                          />
+                      </div>
+                      {p.status === 'PENDING' && (
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handlePayoutDecision(p.id, 'PROCESSED')}
+                            className="px-3 py-1.5 rounded-full bg-emerald-600 text-white font-bold cursor-pointer"
+                          >
+                            Mark Paid
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handlePayoutDecision(p.id, 'FAILED')}
+                            className="px-3 py-1.5 rounded-full bg-red-50 text-red-700 font-bold cursor-pointer"
+                          >
+                            Reject
+                          </button>
                         </div>
-                      </label>
-                      <label className="space-y-1 block">
-                        <span className="text-[11px] font-semibold text-gray-600 block">Waiting Charge (per min)</span>
-                        <div className="flex items-center border border-gray-200 rounded-lg px-2.5 py-1.5 bg-gray-50">
-                          <span className="text-gray-400 mr-1.5">₹</span>
-                          <input
-                            type="text"
-                            value={activeFare.waitingCharge}
-                            onChange={(e) => updateFareField('waitingCharge', e.target.value)}
-                            className="w-full font-bold text-gray-900 bg-transparent focus:outline-none"
-                          />
-                        </div>
-                      </label>
-                      <label className="space-y-1 block">
-                        <span className="text-[11px] font-semibold text-gray-600 block">Night Charge (10 PM – 5 AM)</span>
-                        <select
-                          value={activeFare.nightCharge}
-                          onChange={(e) => updateFareField('nightCharge', e.target.value)}
-                          className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-gray-50 font-bold text-gray-900 focus:outline-none cursor-pointer"
-                        >
-                          <option>+ 20 %</option>
-                          <option>+ 25 %</option>
-                          <option>+ 30 %</option>
-                        </select>
-                      </label>
-                      <label className="space-y-1 block">
-                        <span className="text-[11px] font-semibold text-gray-600 block">Surge Multiplier (Max)</span>
-                        <select
-                          value={activeFare.surgeMax}
-                          onChange={(e) => updateFareField('surgeMax', e.target.value)}
-                          className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-gray-50 font-bold text-gray-900 focus:outline-none cursor-pointer"
-                        >
-                          <option>2.0 x</option>
-                          <option>2.5 x</option>
-                          <option>3.0 x</option>
-                        </select>
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="lg:col-span-4 rounded-xl border border-gray-200 p-4 flex flex-col justify-between space-y-3">
-                    <div className="space-y-2.5 text-xs">
-                      <h3 className="text-xs font-extrabold text-gray-900">Additional Rules ({fareVehicle.split(' ')[0]})</h3>
-                      {[
-                        { label: 'Commission to Platform', val: activeFare.commission },
-                        { label: 'Cancellation Charge (User)', val: `₹ ${activeFare.userCancel}` },
-                        { label: 'Cancellation Charge (Partner)', val: `₹ ${activeFare.partnerCancel}` },
-                        { label: 'Min Fare (Optional)', val: `₹ ${activeFare.minFare}` },
-                      ].map((row) => (
-                        <div key={row.label} className="flex items-center justify-between py-1 border-b border-gray-100 last:border-0">
-                          <span className="text-gray-600">{row.label}</span>
-                          <span className="font-extrabold text-gray-900">{row.val}</span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-2">
-                      {fareSaved ? (
-                        <span className="text-xs font-bold text-emerald-600 inline-flex items-center gap-1">
-                          <span>Saved</span>
-                          <Check size={12} weight="bold" />
-                        </span>
-                      ) : (
-                        <span />
                       )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFareSaved(true);
-                          setTimeout(() => setFareSaved(false), 2000);
-                        }}
-                        className="px-6 py-2.5 rounded-full btn-glass-primary font-black text-xs cursor-pointer shadow-sm"
-                      >
-                        Save Changes
-                      </button>
                     </div>
-                  </div>
-                </div>
+                  ))
+                )}
               </div>
             </div>
           )}
 
-          {!['dashboard', 'operations', 'kyc', 'parcels', 'finance', 'fare'].includes(section) && (
-            <ExtraPage pageId={section} onRespondSos={openSosModal} />
+          {section === 'support' && (
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
+              <h2 className="font-display text-sm font-extrabold text-gray-900">Support Tickets</h2>
+              <div className="divide-y divide-gray-100">
+                {tickets.length === 0 ? (
+                  <div className="text-xs text-gray-500 py-6 text-center">No support tickets.</div>
+                ) : (
+                  tickets.map((t) => (
+                    <div key={t.id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                      <div>
+                        <div className="font-bold text-gray-900">
+                          #{t.ticketCode} • {t.subject}
+                        </div>
+                        <div className="text-[11px] text-gray-600">{t.description}</div>
+                        <div className="text-[10px] text-gray-400">
+                          {t.user?.name || t.user?.email} ({t.user?.role}) • {t.status}
+                        </div>
+                      </div>
+                      {t.status !== 'RESOLVED' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleResolveTicket(t.id)}
+                          className="px-3 py-1.5 rounded-full bg-[#111318] text-white font-bold cursor-pointer shrink-0"
+                        >
+                          Resolve
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {section === 'sos' && (
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
+              <h2 className="font-display text-sm font-extrabold text-red-700">Emergency SOS Alerts</h2>
+              <div className="divide-y divide-gray-100">
+                {sosAlerts.length === 0 ? (
+                  <div className="text-xs text-gray-500 py-6 text-center">No SOS alerts.</div>
+                ) : (
+                  sosAlerts.map((s) => (
+                    <div key={s.id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                      <div>
+                        <div className="font-bold text-gray-900">
+                          {s.user?.name || s.user?.email || 'User'} • {s.status}
+                        </div>
+                        <div className="text-[11px] text-gray-600">{s.notes || 'Emergency triggered'}</div>
+                        <div className="text-[10px] text-gray-400">
+                          GPS: {s.lat}, {s.lng} {s.ride ? `• Ride #${s.ride.bookingCode}` : ''}
+                        </div>
+                      </div>
+                      {s.status !== 'RESOLVED' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleResolveSos(s.id)}
+                          className="px-3 py-1.5 rounded-full bg-red-600 text-white font-bold cursor-pointer shrink-0"
+                        >
+                          Resolve SOS
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
           )}
         </main>
       </div>
 
-      {/* Mobile Footer Quick-Access Navigation Bar */}
-      <nav
-        aria-label="Admin mobile footer navigation"
-        className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-[#111318]/95 backdrop-blur-md border-t border-white/10 px-2 py-1.5 flex items-center justify-around gap-1 shadow-[0_-8px_24px_rgba(0,0,0,0.2)]"
-      >
-        {(
-          [
-            { id: 'dashboard', label: 'Dashboard', icon: SquaresFour },
-            { id: 'operations', label: 'Operations', icon: Broadcast },
-            { id: 'kyc', label: 'KYC', icon: ShieldCheck },
-            { id: 'finance', label: 'Finance', icon: Wallet },
-          ] as const
-        ).map((tab) => {
-          const Icon = tab.icon;
-          const active = section === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setSection(tab.id);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all cursor-pointer ${
-                active
-                  ? 'bg-[#FFD000] text-[#111318] font-bold shadow-xs'
-                  : 'text-gray-300 hover:text-white hover:bg-white/5 font-medium'
-              }`}
-            >
-              <Icon size={19} weight={active ? 'fill' : 'regular'} />
-              <span className="text-[10px] leading-tight truncate">{tab.label}</span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(true)}
-          className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition-all cursor-pointer ${
-            !['dashboard', 'operations', 'kyc', 'finance'].includes(section)
-              ? 'bg-[#FFD000] text-[#111318] font-bold shadow-xs'
-              : 'text-gray-300 hover:text-white hover:bg-white/5 font-medium'
-          }`}
-        >
-          <List size={19} weight="bold" />
-          <span className="text-[10px] leading-tight">More</span>
-        </button>
-      </nav>
+      {/* Rider KYC & Profile Review Modal */}
+      {selectedRider && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <h3 className="font-display text-lg font-black text-gray-900">
+                  Review Rider: {selectedRider.user.name || selectedRider.user.email}
+                </h3>
+                <p className="text-xs text-gray-500">
+                  {selectedRider.user.email} • {selectedRider.user.phone || 'No phone'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedRider(null)}
+                className="p-1.5 rounded-full bg-gray-100 text-gray-600 cursor-pointer"
+              >
+                <X size={18} weight="bold" />
+              </button>
+            </div>
 
-      <dialog ref={sosDialogRef} {...({ closedby: 'any' } as React.DialogHTMLAttributes<HTMLDialogElement>)} aria-labelledby="sos-modal-title" className="m-auto rounded-2xl p-0 max-w-md w-[92%] shadow-2xl border border-red-200">
-        <div className="p-5 space-y-4 bg-white">
-          <div className="flex items-center gap-2.5 text-red-600">
-            <Siren size={20} weight="fill" />
-            <h1 id="sos-modal-title" className="text-base font-extrabold text-gray-900">
-              Respond to SOS Alert ({activeSosId})
-            </h1>
+            <div className="grid sm:grid-cols-2 gap-4 text-xs">
+              <div className="bg-gray-50 rounded-2xl p-4 space-y-1.5 border border-gray-200">
+                <div className="font-extrabold uppercase text-[10px] text-gray-400">Vehicle Details</div>
+                <div><span className="text-gray-500">Category:</span> <b>{selectedRider.vehicleType}</b></div>
+                <div><span className="text-gray-500">Model:</span> <b>{selectedRider.vehicleModel || '-'}</b></div>
+                <div><span className="text-gray-500">License Plate:</span> <b>{selectedRider.vehicleNumber || '-'}</b></div>
+                <div><span className="text-gray-500">KYC Status:</span> <b>{selectedRider.kycStatus}</b></div>
+              </div>
+
+              <div className="bg-gray-50 rounded-2xl p-4 space-y-1.5 border border-gray-200">
+                <div className="font-extrabold uppercase text-[10px] text-gray-400">Bank &amp; Nominee</div>
+                <div><span className="text-gray-500">IFSC:</span> <b>{selectedRider.ifscCode || '-'}</b></div>
+                <div><span className="text-gray-500">Bank:</span> <b>{selectedRider.bankName || '-'} ({selectedRider.branchName || '-'})</b></div>
+                <div><span className="text-gray-500">Account:</span> <b>{selectedRider.bankAccount || '-'}</b> ({selectedRider.accountHolderName || '-'})</div>
+                <div><span className="text-gray-500">Nominee:</span> <b>{selectedRider.nomineeName || '-'} ({selectedRider.nomineeRelation || '-'}) • {selectedRider.nomineePhone || '-'}</b></div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-xs font-extrabold uppercase text-gray-500">
+                Uploaded S3 KYC Documents ({selectedRider.documents.length})
+              </div>
+              {selectedRider.documents.length === 0 ? (
+                <div className="text-xs text-red-600 bg-red-50 rounded-xl p-3">
+                  No documents uploaded to S3 yet.
+                </div>
+              ) : (
+                <div className="grid sm:grid-cols-3 gap-3">
+                  {selectedRider.documents.map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="rounded-2xl border border-gray-200 overflow-hidden bg-gray-50 flex flex-col"
+                    >
+                      {doc.imageUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewImage({ label: doc.docType, url: doc.imageUrl! })}
+                          className="h-36 w-full overflow-hidden bg-gray-200 cursor-pointer"
+                        >
+                          <img
+                            src={doc.imageUrl}
+                            alt={doc.docType}
+                            className="w-full h-full object-cover hover:scale-105 transition-transform"
+                          />
+                        </button>
+                      ) : (
+                        <div className="h-36 flex items-center justify-center text-xs text-gray-400">
+                          Unavailable
+                        </div>
+                      )}
+                      <div className="p-2.5 flex items-center justify-between text-[11px]">
+                        <span className="font-bold text-gray-900">{doc.docType}</span>
+                        <span className="text-gray-500">{doc.status}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-3 pt-2 border-t border-gray-100">
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={() => void handleKycDecision(selectedRider.id, 'REJECTED')}
+                className="flex-1 py-3 rounded-full bg-red-50 hover:bg-red-100 text-red-700 font-extrabold text-xs cursor-pointer disabled:opacity-60"
+              >
+                Reject Profile
+              </button>
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={() => void handleKycDecision(selectedRider.id, 'APPROVED')}
+                className="flex-[2] py-3 rounded-full bg-[#16A34A] hover:bg-[#15803D] text-white font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                <Check size={16} weight="bold" />
+                <span>{actionLoading ? 'Updating...' : 'Approve Rider Profile'}</span>
+              </button>
+            </div>
           </div>
-          <p className="text-xs text-gray-600 leading-relaxed">
-            Emergency telemetry is active for <strong>{city}</strong>. Dispatch safety support, initiate masked call to passenger &amp; partner, or notify local authorities.
-          </p>
-          <form method="dialog" className="flex items-center justify-end gap-2 pt-2">
-            <button value="cancel" autoFocus className="px-4 py-2 rounded-lg border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 cursor-pointer">
-              Close
-            </button>
-            <button value="dispatch" className="px-4 py-2 rounded-lg bg-[#ffae2e] text-[#111318] text-xs font-bold hover:bg-[#f09f20] cursor-pointer transition-colors">
-              Dispatch Safety Team
-            </button>
-          </form>
         </div>
-      </dialog>
+      )}
 
-      <dialog ref={podDialogRef} {...({ closedby: 'any' } as React.DialogHTMLAttributes<HTMLDialogElement>)} aria-labelledby="pod-modal-title" className="m-auto rounded-2xl p-0 max-w-sm w-[92%] shadow-2xl border border-gray-200">
-        <div className="p-5 space-y-3 bg-white">
-          <h1 id="pod-modal-title" className="text-base font-extrabold text-gray-900">
-            Proof of Delivery — {activePodId}
-          </h1>
-          <img src={`${import.meta.env.BASE_URL}assets/pod-thumb.png`} alt="Proof of delivery parcel" className="w-full h-56 object-cover rounded-xl border border-gray-200" />
-          <div className="text-xs text-gray-600">Verified via Delivery OTP &amp; Partner photo capture.</div>
-          <form method="dialog" className="flex justify-end pt-1">
-            <button value="close" autoFocus className="px-4 py-2 rounded-lg bg-[#111318] text-white text-xs font-bold cursor-pointer">
-              Done
-            </button>
-          </form>
+      {/* Fullscreen S3 Document Preview */}
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-6"
+          onClick={() => setPreviewImage(null)}
+        >
+          <div className="max-w-3xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+              <span className="text-xs font-black text-gray-900">{previewImage.label} (S3 Presigned)</span>
+              <button type="button" onClick={() => setPreviewImage(null)} className="p-1 text-gray-500 cursor-pointer">
+                <X size={18} weight="bold" />
+              </button>
+            </div>
+            <img src={previewImage.url} alt={previewImage.label} className="w-full max-h-[75vh] object-contain bg-gray-900" />
+          </div>
         </div>
-      </dialog>
-
-      <LanguageSelectorModal open={langOpen} onClose={() => setLangOpen(false)} />
+      )}
     </div>
   );
 }

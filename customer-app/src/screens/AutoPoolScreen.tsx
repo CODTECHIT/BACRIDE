@@ -1,28 +1,126 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
-  ArrowsDownUp,
   CaretLeft,
   CheckCircle,
   Clock,
-  CurrencyInr,
-  MapPin,
   ShieldCheck,
-  Sparkle,
   UsersThree,
 } from '@phosphor-icons/react';
+import { apiRequest } from '../services/api';
 import { getAsset } from '../utils/assets';
 import type { CustomerRouteName } from '../navigation/types';
+
+interface CorridorItem {
+  id: string;
+  name: string;
+  pickupArea: string;
+  dropArea: string;
+  pricePerSeat: number | string;
+  frequencyMinutes: number;
+}
+
+interface AutoPoolBooking {
+  id: string;
+  bookingCode: string;
+  pickupArea: string;
+  dropArea: string;
+  seats: number;
+  pricePerSeat: number | string;
+  totalFare: number | string;
+  paymentMethod: string;
+  status: string;
+}
 
 export const AutoPoolScreen: React.FC<{
   onNavigate: (route: CustomerRouteName) => void;
 }> = ({ onNavigate }) => {
+  const [corridors, setCorridors] = useState<CorridorItem[]>([]);
+  const [selectedCorridorId, setSelectedCorridorId] = useState<string>('');
   const [pickup, setPickup] = useState('Madhapur Metro Station');
   const [drop, setDrop] = useState('Gachibowli Circle (DLF Cybercity)');
+  const [pricePerSeat, setPricePerSeat] = useState(35);
+  const [frequencyMinutes, setFrequencyMinutes] = useState(5);
   const [seats, setSeats] = useState(1);
-  const [isBooked, setIsBooked] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'WALLET' | 'CASH' | 'UPI'>('WALLET');
+  const [activeBooking, setActiveBooking] = useState<AutoPoolBooking | null>(null);
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [error, setError] = useState('');
 
-  const pricePerSeat = 35;
+  useEffect(() => {
+    apiRequest<CorridorItem[]>('/api/v1/autopool/corridors')
+      .then((list) => {
+        if (list && list.length > 0) {
+          setCorridors(list);
+          const first = list[0];
+          setSelectedCorridorId(first.id);
+          setPickup(first.pickupArea);
+          setDrop(first.dropArea);
+          setPricePerSeat(Number(first.pricePerSeat));
+          setFrequencyMinutes(first.frequencyMinutes);
+        }
+      })
+      .catch(() => setCorridors([]));
+
+    apiRequest<AutoPoolBooking[]>('/api/v1/autopool/bookings')
+      .then((bookings) => {
+        const current = (bookings || []).find((b) => b.status === 'SEARCHING' || b.status === 'MATCHED');
+        if (current) setActiveBooking(current);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const handleSelectCorridor = (c: CorridorItem) => {
+    setSelectedCorridorId(c.id);
+    setPickup(c.pickupArea);
+    setDrop(c.dropArea);
+    setPricePerSeat(Number(c.pricePerSeat));
+    setFrequencyMinutes(c.frequencyMinutes);
+  };
+
+  const handleJoinPool = async () => {
+    setError('');
+    if (pickup.trim().length < 2 || drop.trim().length < 2) {
+      setError('Please enter valid pickup and drop areas');
+      return;
+    }
+    setBookingLoading(true);
+    try {
+      const booking = await apiRequest<AutoPoolBooking>('/api/v1/autopool/book', {
+        method: 'POST',
+        body: JSON.stringify({
+          corridorId: selectedCorridorId || undefined,
+          pickupArea: pickup.trim(),
+          dropArea: drop.trim(),
+          seats,
+          paymentMethod,
+        }),
+      });
+      setActiveBooking(booking);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to join Auto Pool');
+    } finally {
+      setBookingLoading(false);
+    }
+  };
+
+  const handleCancelBooking = async () => {
+    if (!activeBooking) return;
+    setCancelling(true);
+    setError('');
+    try {
+      await apiRequest(`/api/v1/autopool/bookings/${activeBooking.id}/cancel`, {
+        method: 'POST',
+      });
+      setActiveBooking(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to cancel booking');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   const totalPrice = pricePerSeat * seats;
 
   return (
@@ -52,12 +150,44 @@ export const AutoPoolScreen: React.FC<{
 
       {/* Main Content */}
       <div className="flex-1 min-h-0 overflow-y-auto thin-scroll p-4 space-y-4">
-        {!isBooked ? (
+        {!activeBooking ? (
           <>
+            {corridors.length > 0 && (
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-black uppercase text-gray-400 tracking-wider px-1">
+                  Popular Corridors
+                </span>
+                <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                  {corridors.map((c) => {
+                    const active = c.id === selectedCorridorId;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => handleSelectCorridor(c)}
+                        className={`shrink-0 px-3 py-2 rounded-2xl border text-left transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#FFF8DC] border-[#F59E0B] shadow-2xs'
+                            : 'bg-white border-gray-200 hover:border-amber-300'
+                        }`}
+                      >
+                        <div className="text-xs font-black text-gray-900">{c.name}</div>
+                        <div className="text-[10px] font-bold text-amber-800 mt-0.5">
+                          ₹{Number(c.pricePerSeat)} / seat • every {c.frequencyMinutes}m
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Route Input Card */}
             <div className="bg-white rounded-2xl p-4 border border-gray-200/90 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-black uppercase text-gray-400 tracking-wider">Shared Corridor Route</span>
+                <span className="text-[11px] font-black uppercase text-gray-400 tracking-wider">
+                  Shared Corridor Route
+                </span>
                 <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   Fast Matching
                 </span>
@@ -106,7 +236,7 @@ export const AutoPoolScreen: React.FC<{
                     <p className="text-[11px] text-gray-600 font-medium">3 Passenger Capacity • Fixed Corridor</p>
                     <div className="flex items-center gap-1 text-[11px] font-bold text-amber-800 mt-1">
                       <Clock size={13} weight="bold" />
-                      <span>Departing every 3-5 min</span>
+                      <span>Departing every {frequencyMinutes} min</span>
                     </div>
                   </div>
                 </div>
@@ -135,45 +265,18 @@ export const AutoPoolScreen: React.FC<{
                   ))}
                 </div>
               </div>
-            </div>
 
-            {/* Active Auto Pool Group Status */}
-            <div className="bg-white rounded-2xl p-4 border border-gray-200 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-gray-900">Current Pool on this Route</span>
-                <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                  2 Seats Taken
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between p-2 rounded-xl bg-gray-50 text-xs">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-[10px]">
-                      S1
-                    </div>
-                    <span className="font-bold text-gray-700">Passenger 1 • Madhapur Metro</span>
-                  </div>
-                  <CheckCircle size={15} weight="fill" className="text-emerald-500" />
-                </div>
-                <div className="flex items-center justify-between p-2 rounded-xl bg-gray-50 text-xs">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-[10px]">
-                      S2
-                    </div>
-                    <span className="font-bold text-gray-700">Passenger 2 • Hitec City Junction</span>
-                  </div>
-                  <CheckCircle size={15} weight="fill" className="text-emerald-500" />
-                </div>
-                <div className="flex items-center justify-between p-2 rounded-xl bg-amber-50/70 border border-amber-200 text-xs">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-full bg-[#FFAE2E] text-gray-950 flex items-center justify-center font-black text-[10px]">
-                      You
-                    </div>
-                    <span className="font-black text-gray-900">Your Reserved Seat ({seats} seat)</span>
-                  </div>
-                  <span className="text-xs font-black text-amber-900">₹{totalPrice}</span>
-                </div>
+              <div className="border-t border-amber-200/80 pt-3 flex items-center justify-between">
+                <span className="text-xs font-extrabold text-gray-900">Payment Mode</span>
+                <select
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value as 'WALLET' | 'CASH' | 'UPI')}
+                  className="text-xs font-bold text-gray-900 bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 focus:outline-none cursor-pointer"
+                >
+                  <option value="WALLET">Bacride Wallet</option>
+                  <option value="UPI">UPI</option>
+                  <option value="CASH">Cash</option>
+                </select>
               </div>
             </div>
 
@@ -183,14 +286,21 @@ export const AutoPoolScreen: React.FC<{
               <span>Verified Bacride Driver with Government KYC ID. 24x7 SOS enabled.</span>
             </div>
 
+            {error && (
+              <div className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+                {error}
+              </div>
+            )}
+
             {/* CTA */}
             <div className="pt-2">
               <button
                 type="button"
-                onClick={() => setIsBooked(true)}
-                className="w-full py-4 rounded-full btn-glass-primary font-black text-base flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-98 transition-all"
+                disabled={bookingLoading}
+                onClick={handleJoinPool}
+                className="w-full py-4 rounded-full btn-glass-primary font-black text-base flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-98 transition-all disabled:opacity-60"
               >
-                <span>Join Auto Pool • ₹{totalPrice}</span>
+                <span>{bookingLoading ? 'Joining Auto Pool...' : `Join Auto Pool • ₹${totalPrice}`}</span>
                 <ArrowRight size={18} weight="bold" />
               </button>
             </div>
@@ -200,48 +310,57 @@ export const AutoPoolScreen: React.FC<{
           <div className="space-y-4 pt-2 animate-fade-in">
             <div className="bg-emerald-500 text-white rounded-3xl p-5 shadow-lg text-center space-y-1">
               <CheckCircle size={44} weight="fill" className="mx-auto text-emerald-100" />
-              <h2 className="text-xl font-black">Auto Pool Seat Confirmed!</h2>
-              <p className="text-xs text-emerald-100">Your shared auto is arriving at Madhapur Metro in 3 min</p>
+              <h2 className="text-xl font-black">Auto Pool Seat Requested!</h2>
+              <p className="text-xs text-emerald-100">
+                Booking #{activeBooking.bookingCode} • Status: {activeBooking.status}
+              </p>
             </div>
 
-            <div className="bg-white rounded-3xl p-5 border border-gray-200 space-y-4 shadow-xs">
+            <div className="bg-white rounded-3xl p-5 border border-gray-200 space-y-3 shadow-xs">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-gray-400">Auto Number</span>
-                  <div className="text-lg font-black text-gray-900">TS 08 UB 7219</div>
+                  <span className="text-[10px] uppercase font-bold text-gray-400">Pickup Area</span>
+                  <div className="text-xs font-black text-gray-900">{activeBooking.pickupArea}</div>
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] uppercase font-bold text-gray-400">Boarding OTP</span>
-                  <div className="text-xl font-black text-[#FFAE2E] tracking-widest">4892</div>
+                  <span className="text-[10px] uppercase font-bold text-gray-400">Seats</span>
+                  <div className="text-base font-black text-[#FFAE2E]">{activeBooking.seats}</div>
                 </div>
               </div>
 
               <div className="border-t border-gray-100 pt-3 flex items-center justify-between text-xs">
                 <div>
-                  <div className="font-bold text-gray-800">Driver: Venkat Reddy</div>
-                  <div className="text-gray-500 text-[11px]">4.8 ★ (2,100 trips)</div>
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block">Drop Area</span>
+                  <div className="font-bold text-gray-800">{activeBooking.dropArea}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-base font-black text-gray-900">₹{totalPrice}</div>
-                  <div className="text-emerald-600 font-bold text-[10px]">Paid via Wallet</div>
+                  <div className="text-base font-black text-gray-900">₹{Number(activeBooking.totalFare)}</div>
+                  <div className="text-emerald-600 font-bold text-[10px]">{activeBooking.paymentMethod}</div>
                 </div>
               </div>
             </div>
 
+            {error && (
+              <div className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+                {error}
+              </div>
+            )}
+
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => onNavigate('Home')}
-                className="flex-1 py-3.5 rounded-full border border-gray-300 text-xs font-bold text-gray-800 hover:bg-gray-100 cursor-pointer text-center"
+                disabled={cancelling}
+                onClick={handleCancelBooking}
+                className="flex-1 py-3.5 rounded-full border border-red-200 bg-red-50 text-xs font-bold text-red-700 hover:bg-red-100 cursor-pointer text-center disabled:opacity-60"
               >
-                Back to Home
+                {cancelling ? 'Cancelling...' : 'Cancel Pool'}
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('Tracking')}
+                onClick={() => onNavigate('Home')}
                 className="flex-1 py-3.5 rounded-full btn-glass-primary text-xs font-black text-gray-950 flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
               >
-                <span>Live Map View</span>
+                <span>Back to Home</span>
                 <ArrowRight size={15} weight="bold" />
               </button>
             </div>

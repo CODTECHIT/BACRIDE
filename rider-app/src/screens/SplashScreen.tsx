@@ -1,24 +1,30 @@
 import React, { useEffect } from 'react';
 import type { RiderRouteName } from '../navigation/types';
+import { getStoredToken } from '../services/api';
 
 export const SplashScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void }> = ({ onNavigate }) => {
   useEffect(() => {
+    const next: RiderRouteName = getStoredToken() ? 'Home' : 'Login';
     const timer = window.setTimeout(() => {
-      onNavigate('Login');
-    }, 2600);
+      onNavigate(next);
+    }, 1800);
     return () => window.clearTimeout(timer);
   }, [onNavigate]);
+
+  const handleContinue = () => {
+    onNavigate(getStoredToken() ? 'Home' : 'Login');
+  };
 
   return (
     <div
       role="button"
       tabIndex={0}
       aria-label="Bacride Riders App splash screen, tap to continue"
-      onClick={() => onNavigate('Login')}
+      onClick={handleContinue}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onNavigate('Login');
+          handleContinue();
         }
       }}
       className="flex-1 min-h-0 flex flex-col items-center relative overflow-hidden cursor-pointer select-none bg-[#ffae2e]"

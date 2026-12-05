@@ -14,7 +14,8 @@
     "i18next-browser-languagedetector": "^8.3.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-i18next": "^18.0.3"
+    "react-i18next": "^18.0.3",
+    "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.9",

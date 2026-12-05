@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Bell,
   CaretDown,
@@ -11,6 +11,8 @@ import {
 } from '@phosphor-icons/react';
 import { AllServicesModal } from '../components/AllServicesModal';
 import { BacrideBadgeLogo } from '../components/BacrideIcons';
+import { MobileMap, type LiveRiderPosition } from '../components/MobileMap';
+import { apiRequest } from '../services/api';
 import { getAsset } from '../utils/assets';
 import type { CustomerRouteName } from '../navigation/types';
 
@@ -23,6 +25,40 @@ interface HomeScreenProps {
   setPickup: (val: string) => void;
   drop: string;
   setDrop: (val: string) => void;
+  pickupCoords: { lat: number; lng: number };
+  setPickupCoords: (coords: { lat: number; lng: number }) => void;
+  setDropCoords: (coords: { lat: number; lng: number }) => void;
+  isFirstRide?: boolean;
+  userName?: string;
+}
+
+interface PlacePrediction {
+  placeId: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  lat?: number;
+  lng?: number;
+}
+
+interface RecentLocationItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  lat: number;
+  lng: number;
+  isFavorite: boolean;
+}
+
+function calcKm(lat1: number, lng1: number, lat2: number, lng2: number): string {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  const km = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -31,47 +67,155 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   setPickup,
   drop,
   setDrop,
+  pickupCoords,
+  setPickupCoords,
+  setDropCoords,
   setSelectedCategory,
+  isFirstRide = false,
+  userName,
 }) => {
   const [allServicesOpen, setAllServicesOpen] = useState(false);
-  const [favorites, setFavorites] = useState<{ [key: string]: boolean }>({
-    chinni: true,
-  });
+  const [nearbyDrivers, setNearbyDrivers] = useState<LiveRiderPosition[]>([]);
+  const [locating, setLocating] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [predictions, setPredictions] = useState<PlacePrediction[]>([]);
+  const [searchingPlaces, setSearchingPlaces] = useState(false);
+  const [recentLocations, setRecentLocations] = useState<RecentLocationItem[]>([]);
 
-  const toggleFavorite = (name: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setFavorites((prev) => ({ ...prev, [name]: !prev[name] }));
+  const detectCurrentLocation = useCallback(() => {
+    if (!navigator.geolocation) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setPickupCoords({ lat, lng });
+
+        try {
+          const rev = await apiRequest<{ address: string }>(
+            `/api/v1/places/reverse?lat=${lat}&lng=${lng}`
+          );
+          if (rev?.address) {
+            const parts = rev.address.split(',').slice(0, 3).join(',');
+            setPickup(parts);
+          }
+        } catch {
+          try {
+            const res = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`
+            );
+            const data = await res.json();
+            if (data?.display_name) {
+              setPickup(String(data.display_name).split(',').slice(0, 3).join(','));
+            }
+          } catch {
+            // keep coordinates
+          }
+        }
+
+        try {
+          const drivers = await apiRequest<LiveRiderPosition[]>(
+            `/api/v1/rides/nearby-drivers?lat=${lat}&lng=${lng}`
+          );
+          setNearbyDrivers(drivers);
+        } catch {
+          // ignore if unauthenticated
+        } finally {
+          setLocating(false);
+        }
+      },
+      () => {
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }, [setPickup, setPickupCoords]);
+
+  useEffect(() => {
+    detectCurrentLocation();
+    apiRequest<RecentLocationItem[]>('/api/v1/places/recent')
+      .then((items) => setRecentLocations(items || []))
+      .catch(() => setRecentLocations([]));
+  }, [detectCurrentLocation]);
+
+  useEffect(() => {
+    if (!searchOpen || searchQuery.trim().length < 2) {
+      setPredictions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setSearchingPlaces(true);
+      try {
+        const results = await apiRequest<PlacePrediction[]>(
+          `/api/v1/places/autocomplete?q=${encodeURIComponent(searchQuery.trim())}&lat=${pickupCoords.lat}&lng=${pickupCoords.lng}`
+        );
+        setPredictions(results);
+      } catch {
+        setPredictions([]);
+      } finally {
+        setSearchingPlaces(false);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchOpen, searchQuery, pickupCoords.lat, pickupCoords.lng]);
+
+  const saveRecentLocation = (title: string, subtitle: string, lat: number, lng: number) => {
+    apiRequest<RecentLocationItem>('/api/v1/places/recent', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: title.slice(0, 120),
+        subtitle: (subtitle || title).slice(0, 255),
+        lat,
+        lng,
+      }),
+    })
+      .then((created) => {
+        setRecentLocations((prev) => [created, ...prev.filter((r) => r.id !== created.id)].slice(0, 15));
+      })
+      .catch(() => {
+        // ignore if unauthenticated
+      });
   };
 
-  const recentLocations = [
-    {
-      id: 'lb_nagar',
-      title: 'Metro Station L B Nagar',
-      subtitle: 'Shivapuri Colony, L. B. Nagar, Hyderabad, Tel...',
-      distance: '4 km',
-      icon: Clock,
-      favKey: 'lb_nagar',
-    },
-    {
-      id: 'dental_care',
-      title: 'Dental Care Clinic Hyderabad - Dr. Asif',
-      subtitle: 'Inner Ring Road, Phisalbanda Banda, Hasnab...',
-      distance: '5.5 km',
-      icon: Clock,
-      favKey: 'dental_care',
-    },
-    {
-      id: 'chinni',
-      title: 'chinni',
-      subtitle: '5-5/35/332/13, Asbestos Colony, Kukatpally,...',
-      distance: '23 km',
-      icon: MapPin,
-      favKey: 'chinni',
-    },
-  ];
+  const handlePickPrediction = async (item: PlacePrediction) => {
+    setDrop(item.description || item.title);
+    if (typeof item.lat === 'number' && typeof item.lng === 'number') {
+      setDropCoords({ lat: item.lat, lng: item.lng });
+      saveRecentLocation(item.title, item.subtitle || item.description, item.lat, item.lng);
+      setSearchOpen(false);
+      onNavigate('ChooseRide');
+      return;
+    }
+    try {
+      const details = await apiRequest<{ lat: number; lng: number; address: string }>(
+        `/api/v1/places/details?placeId=${encodeURIComponent(item.placeId)}`
+      );
+      setDropCoords({ lat: details.lat, lng: details.lng });
+      if (details.address) setDrop(details.address);
+      saveRecentLocation(item.title, details.address || item.subtitle, details.lat, details.lng);
+    } catch {
+      // fallback keeps existing dropCoords
+    }
+    setSearchOpen(false);
+    onNavigate('ChooseRide');
+  };
 
-  const handleSelectLocation = (locTitle: string) => {
-    setDrop(locTitle);
+  const toggleFavorite = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setRecentLocations((prev) =>
+      prev.map((loc) => (loc.id === id ? { ...loc, isFavorite: !loc.isFavorite } : loc))
+    );
+    try {
+      await apiRequest(`/api/v1/places/recent/${id}/favorite`, { method: 'PATCH' });
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleSelectLocation = (loc: RecentLocationItem) => {
+    setDrop(loc.title);
+    setDropCoords({ lat: loc.lat, lng: loc.lng });
     onNavigate('ChooseRide');
   };
 
@@ -109,15 +253,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <div className="relative z-10 max-w-sm mx-auto">
           <button
             type="button"
-            onClick={() => {
-              const newAddress = prompt('Update current pickup location:', pickup);
-              if (newAddress) setPickup(newAddress);
-            }}
+            onClick={detectCurrentLocation}
             className="w-full bg-white/95 backdrop-blur-md rounded-full px-3.5 py-1.5 flex items-center justify-between text-xs text-gray-900 shadow-sm border border-white/80 cursor-pointer hover:bg-white transition-all"
           >
             <div className="flex items-center gap-1.5 truncate pr-2">
               <MapPin size={15} weight="fill" className="text-gray-950 shrink-0" />
-              <span className="font-bold truncate text-[11px]">{pickup}</span>
+              <span className="font-bold truncate text-[11px]">
+                {locating ? 'Detecting current GPS location...' : pickup}
+              </span>
             </div>
             <CaretDown size={14} weight="bold" className="text-gray-600 shrink-0" />
           </button>
@@ -163,9 +306,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Drag handle */}
         <div className="w-12 h-1 bg-gray-300 rounded-full mx-auto mb-1" />
 
+        {/* Live OpenStreetMap Preview */}
+        <div className="h-40 w-full rounded-2xl overflow-hidden border border-gray-200 shadow-2xs">
+          <MobileMap
+            variant="customer-home"
+            pickupCoords={pickupCoords}
+            nearbyDrivers={nearbyDrivers}
+            onRecenter={detectCurrentLocation}
+          />
+        </div>
+
         {/* "Where do you want to go?" Search Bar */}
         <div
-          onClick={() => onNavigate('ChooseRide')}
+          onClick={() => setSearchOpen(true)}
           className="bg-white border-2 border-[#FFAE2E] hover:border-[#F59E0B] rounded-full px-4 py-3 flex items-center gap-3 shadow-xs cursor-pointer transition-all group"
         >
           <MagnifyingGlass size={20} weight="bold" className="text-gray-950 group-hover:scale-110 transition-transform" />
@@ -174,43 +327,49 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </span>
         </div>
 
-        {/* Recent Locations List (Rapido Style) */}
+        {/* Recent Locations List (Live from DB) */}
         <div className="space-y-1 divide-y divide-gray-100">
-          {recentLocations.map((item) => {
-            const Icon = item.icon;
-            const isFav = !!favorites[item.favKey];
-            return (
-              <div
-                key={item.id}
-                onClick={() => handleSelectLocation(item.title)}
-                className="pt-2.5 pb-2.5 flex items-center justify-between gap-3 hover:bg-gray-50/80 -mx-2 px-2 rounded-xl cursor-pointer transition-colors"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex flex-col items-center justify-center shrink-0 w-8">
-                    <Icon size={18} weight="bold" className="text-gray-600" />
-                    <span className="text-[10px] font-bold text-gray-400 mt-0.5 leading-none">{item.distance}</span>
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="font-black text-xs text-gray-900 truncate leading-snug">{item.title}</h4>
-                    <p className="text-[11px] text-gray-500 truncate leading-snug mt-0.5">{item.subtitle}</p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={(e) => toggleFavorite(item.favKey, e)}
-                  className="p-1 text-gray-400 hover:text-amber-500 cursor-pointer shrink-0 transition-colors"
-                  aria-label="Save to favorites"
+          {recentLocations.length === 0 ? (
+            <div className="py-3 px-2 text-center text-[11px] font-medium text-gray-400">
+              Search a destination above — your recent &amp; favourite drops will appear here.
+            </div>
+          ) : (
+            recentLocations.slice(0, 5).map((item) => {
+              const Icon = item.isFavorite ? MapPin : Clock;
+              const distLabel = calcKm(pickupCoords.lat, pickupCoords.lng, item.lat, item.lng);
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => handleSelectLocation(item)}
+                  className="pt-2.5 pb-2.5 flex items-center justify-between gap-3 hover:bg-gray-50/80 -mx-2 px-2 rounded-xl cursor-pointer transition-colors"
                 >
-                  <Heart
-                    size={18}
-                    weight={isFav ? 'fill' : 'regular'}
-                    className={isFav ? 'text-[#FFAE2E]' : 'text-gray-600'}
-                  />
-                </button>
-              </div>
-            );
-          })}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex flex-col items-center justify-center shrink-0 w-9">
+                      <Icon size={18} weight="bold" className="text-gray-600" />
+                      <span className="text-[10px] font-bold text-gray-400 mt-0.5 leading-none">{distLabel}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="font-black text-xs text-gray-900 truncate leading-snug">{item.title}</h4>
+                      <p className="text-[11px] text-gray-500 truncate leading-snug mt-0.5">{item.subtitle}</p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => toggleFavorite(item.id, e)}
+                    className="p-1 text-gray-400 hover:text-amber-500 cursor-pointer shrink-0 transition-colors"
+                    aria-label="Save to favorites"
+                  >
+                    <Heart
+                      size={18}
+                      weight={item.isFavorite ? 'fill' : 'regular'}
+                      className={item.isFavorite ? 'text-[#FFAE2E]' : 'text-gray-600'}
+                    />
+                  </button>
+                </div>
+              );
+            })
+          )}
         </div>
 
         {/* Section: Everything In Minutes */}
@@ -422,19 +581,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <div className="absolute inset-0 bg-gradient-to-r from-[#111318]/95 via-[#111318]/75 via-55% to-transparent pointer-events-none" />
 
           {/* Banner content */}
-          <div className="relative z-10 p-4 space-y-1 max-w-[62%]">
+          <div className="relative z-10 p-4 space-y-1 max-w-[68%]">
             <span className="text-[10px] font-black uppercase text-[#FFAE2E] tracking-wider block">
-              QUICKEST PICK-UPS
+              {isFirstRide
+                ? `${userName ? `WELCOME ${userName.split(' ')[0].toUpperCase()} · ` : ''}FIRST RIDE OFFER`
+                : 'QUICKEST PICK-UPS'}
             </span>
             <span className="text-base font-black text-white leading-tight block">
-              @ <span className="underline decoration-[#FFAE2E] decoration-2">lowest prices!</span>
+              {isFirstRide ? (
+                <>
+                  Book your first ride &amp; <span className="underline decoration-[#FFAE2E] decoration-2">get 50% OFF!</span>
+                </>
+              ) : (
+                <>
+                  @ <span className="underline decoration-[#FFAE2E] decoration-2">lowest prices!</span>
+                </>
+              )}
             </span>
             <span className="text-[11px] font-semibold text-gray-200 block pt-0.5 leading-snug">
-              Riders at your doorstep in under 3 mins
+              {isFirstRide
+                ? 'Use code BACRIDE50 (up to ₹40 off) on your first ride'
+                : 'Riders at your doorstep in under 3 mins'}
             </span>
             <div className="pt-1">
               <span className="inline-flex items-center gap-1 text-[10px] font-black bg-gradient-to-r from-[#FFAE2E] to-[#FFC554] text-[#111318] px-3 py-1 rounded-full shadow-xs group-hover:brightness-105 transition-all">
-                <span>Book Ride</span>
+                <span>{isFirstRide ? 'Book First Ride' : 'Book Ride'}</span>
                 <CaretRight size={11} weight="bold" />
               </span>
             </div>
@@ -458,6 +629,58 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         onClose={() => setAllServicesOpen(false)}
         onSelectService={handleSelectService}
       />
+
+      {/* Drop Destination Search Modal (Google Places Autocomplete) */}
+      {searchOpen && (
+        <div className="absolute inset-0 z-50 bg-white flex flex-col">
+          <div className="bg-gradient-to-b from-[#ffae2e] to-[#ffbe4d] px-4 pt-6 pb-4 space-y-3 shadow-sm">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                className="px-3 py-1.5 rounded-full bg-white/70 text-xs font-bold text-gray-900 cursor-pointer"
+              >
+                Close
+              </button>
+              <span className="text-sm font-black text-gray-900">Select Destination</span>
+              <span className="w-12" />
+            </div>
+            <div className="bg-white rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 border border-amber-300 shadow-xs">
+              <MagnifyingGlass size={18} weight="bold" className="text-amber-600 shrink-0" />
+              <input
+                type="text"
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search drop location (e.g. Gachibowli, Airport)..."
+                className="flex-1 text-xs font-semibold text-gray-900 focus:outline-none"
+              />
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto p-4 space-y-2">
+            {searchingPlaces && (
+              <div className="text-xs text-gray-500 text-center py-4">Searching places...</div>
+            )}
+            {!searchingPlaces && predictions.length === 0 && searchQuery.trim().length >= 2 && (
+              <div className="text-xs text-gray-500 text-center py-4">No matching places found</div>
+            )}
+            {predictions.map((item) => (
+              <button
+                key={item.placeId}
+                type="button"
+                onClick={() => handlePickPrediction(item)}
+                className="w-full text-left p-3 rounded-xl border border-gray-200 hover:bg-amber-50/50 flex items-start gap-2.5 cursor-pointer"
+              >
+                <MapPin size={17} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-gray-900 truncate">{item.title}</div>
+                  <div className="text-[11px] text-gray-500 truncate">{item.subtitle}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

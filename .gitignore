@@ -13,3 +13,6 @@ dist/
 
 # Private / non-code documents
 Invoice_*.pdf
+AWS_INFRA_CREDENTIALS.md
+*.pem
+*_accessKeys*.csv

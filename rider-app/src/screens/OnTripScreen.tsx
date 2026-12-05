@@ -1,163 +1,353 @@
-import React, { useState } from 'react';
-import { ArrowLeft, CaretDoubleRight, Crosshair, MapPin, Phone } from '@phosphor-icons/react';
-import { BacrideSoloScooterMark } from '../components/BacrideIcons';
+import React, { useEffect, useRef, useState } from 'react';
+import { io, type Socket } from 'socket.io-client';
+import {
+  ArrowLeft,
+  CaretDoubleRight,
+  ChatCircleDots,
+  CheckCircle,
+  Key,
+  MapPin,
+  PaperPlaneRight,
+  Phone,
+  X,
+} from '@phosphor-icons/react';
 import { RiderBottomNav } from '../components/BottomNav';
+import { RiderMobileMap } from '../components/MobileMap';
 import type { RiderRouteName } from '../navigation/types';
+import { API_BASE_URL, apiRequest, getStoredToken } from '../services/api';
+import type { ActiveRiderTrip } from '../types/rider';
 
-export const OnTripScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void }> = ({ onNavigate }) => {
-  const [tripMode, setTripMode] = useState<'Ride' | 'Parcel'>('Ride');
-  const [recentered, setRecentered] = useState(false);
+export const OnTripScreen: React.FC<{
+  onNavigate: (route: RiderRouteName) => void;
+  activeTrip: ActiveRiderTrip | null;
+  riderCoords: { lat: number; lng: number } | null;
+  vehicleType?: string;
+  onTripUpdated: (trip: ActiveRiderTrip) => void;
+  onTripCompleted: () => void;
+}> = ({
+  onNavigate,
+  activeTrip,
+  riderCoords,
+  vehicleType = 'BIKE',
+  onTripUpdated,
+  onTripCompleted,
+}) => {
+  const [routePoints, setRoutePoints] = useState<[number, number][]>([]);
+  const [otpInput, setOtpInput] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [chatOpen, setChatOpen] = useState(false);
+  const [messages, setMessages] = useState<{ from: string; text: string }[]>([]);
+  const [draft, setDraft] = useState('');
+  const socketRef = useRef<Socket | null>(null);
+
+  useEffect(() => {
+    if (!activeTrip) {
+      setRoutePoints([]);
+      return;
+    }
+    apiRequest<{ polyline: [number, number][] }>(
+      `/api/v1/places/directions?originLat=${activeTrip.pickupLat}&originLng=${activeTrip.pickupLng}&destLat=${activeTrip.dropLat}&destLng=${activeTrip.dropLng}&vehicleType=${encodeURIComponent(activeTrip.vehicleType)}`
+    )
+      .then((res) => setRoutePoints(res.polyline || []))
+      .catch(() => setRoutePoints([]));
+  }, [activeTrip?.id, activeTrip?.pickupLat, activeTrip?.dropLat]);
+
+  useEffect(() => {
+    if (!activeTrip?.id) return;
+    const token = getStoredToken();
+    const socket = io(API_BASE_URL, {
+      auth: { token },
+      transports: ['websocket', 'polling'],
+    });
+    socketRef.current = socket;
+
+    socket.on('connect', () => {
+      socket.emit('trip:join', activeTrip.id);
+    });
+
+    socket.on('trip:chat', (msg: { senderRole: string; text: string }) => {
+      setMessages((prev) => [
+        ...prev,
+        { from: msg.senderRole === 'RIDER' ? 'me' : 'customer', text: msg.text },
+      ]);
+    });
+
+    return () => {
+      socket.emit('trip:leave', activeTrip.id);
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [activeTrip?.id]);
+
+  const handleArrive = async () => {
+    if (!activeTrip) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      const updated = await apiRequest<ActiveRiderTrip>(`/api/v1/rider/trips/${activeTrip.id}/arrive`, {
+        method: 'POST',
+      });
+      onTripUpdated({ ...activeTrip, status: updated.status });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to mark arrived');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleStartTrip = async () => {
+    if (!activeTrip) return;
+    if (otpInput.trim().length !== 4) {
+      setError('Enter the 4-digit OTP from the customer');
+      return;
+    }
+    setSubmitting(true);
+    setError('');
+    try {
+      const updated = await apiRequest<ActiveRiderTrip>(`/api/v1/rider/trips/${activeTrip.id}/start`, {
+        method: 'POST',
+        body: JSON.stringify({ otp: otpInput.trim() }),
+      });
+      onTripUpdated({ ...activeTrip, status: updated.status });
+      setOtpInput('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Invalid OTP');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCompleteTrip = async () => {
+    if (!activeTrip) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      await apiRequest(`/api/v1/rider/trips/${activeTrip.id}/complete`, {
+        method: 'POST',
+      });
+      onTripCompleted();
+      onNavigate('Earnings');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to complete trip');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const statusHeading = !activeTrip
+    ? 'No Active Trip'
+    : activeTrip.status === 'ACCEPTED'
+    ? 'Heading to Pickup'
+    : activeTrip.status === 'ARRIVED'
+    ? 'Arrived at Pickup'
+    : 'Trip in Progress';
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col bg-[#16191F]">
+    <div className="flex-1 min-h-0 flex flex-col bg-[#16191F] relative">
       {/* Dark Header */}
       <div className="px-5 pt-5 pb-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => onNavigate('IncomingRequest')}
+            onClick={() => onNavigate('Home')}
             className="p-2 -ml-2 rounded-xl text-white hover:bg-white/10 cursor-pointer transition-colors"
             aria-label="Back"
           >
             <ArrowLeft size={22} weight="bold" />
           </button>
-          <h1 className="font-display text-[19px] font-bold text-white tracking-tight">
-            Trip in Progress
-          </h1>
+          <div>
+            <h1 className="font-display text-[18px] font-bold text-white tracking-tight leading-none">
+              {statusHeading}
+            </h1>
+            {activeTrip && (
+              <span className="text-[11px] text-amber-300 font-semibold">
+                #{activeTrip.bookingCode} • ₹{Number(activeTrip.estimatedFare)}
+              </span>
+            )}
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setTripMode((m) => (m === 'Ride' ? 'Parcel' : 'Ride'))}
-          className="px-4 py-1.5 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] text-[#111318] font-bold text-[13px] shadow-xs cursor-pointer transition-colors"
-        >
-          {tripMode}
-        </button>
+        {activeTrip && (
+          <span className="px-3 py-1 rounded-full bg-[#ffae2e] text-[#111318] font-bold text-[12px]">
+            {activeTrip.vehicleType}
+          </span>
+        )}
       </div>
 
-      {/* Rounded Map Container */}
+      {/* Live Leaflet Map */}
       <div className="flex-1 min-h-0 relative rounded-t-[28px] overflow-hidden bg-[#EAECEF]">
-        {/* Crisp Vector Street Map + Blue Route + Pins */}
-        <svg
-          viewBox="0 0 400 460"
-          preserveAspectRatio="xMidYMid slice"
-          className={`w-full h-full block transition-transform duration-300 ${recentered ? 'scale-[1.03]' : 'scale-100'}`}
-          aria-label="Live trip route map"
-        >
-          <rect width="400" height="460" fill="#EAECEF" />
-
-          {/* Subtle green park blocks */}
-          <rect x="24" y="34" width="66" height="54" rx="12" fill="#DCEBD5" />
-          <rect x="290" y="290" width="84" height="62" rx="12" fill="#DCEBD5" />
-
-          {/* Secondary streets */}
-          <g stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" fill="none">
-            <path d="M-10 95 L410 55" />
-            <path d="M-10 175 L410 195" />
-            <path d="M-10 265 L410 245" />
-            <path d="M-10 355 L410 330" />
-            <path d="M75 -10 L55 470" />
-            <path d="M165 -10 L185 470" />
-            <path d="M270 -10 L250 470" />
-            <path d="M350 -10 L365 470" />
-            <path d="M20 420 Q160 320 260 220 T390 60" />
-            <path d="M10 30 Q140 130 220 290 T330 450" />
-          </g>
-
-          {/* Major avenues */}
-          <g stroke="#FFFFFF" strokeWidth="11" strokeLinecap="round" fill="none">
-            <path d="M-10 215 Q160 155 410 120" />
-            <path d="M130 -10 Q165 210 140 470" />
-            <path d="M295 -10 Q275 190 325 470" />
-          </g>
-
-          {/* Blue Route Line */}
-          <path
-            d="M78 104 C82 140, 128 118, 162 128 C186 135, 198 185, 196 226 C194 268, 212 288, 250 282 C282 276, 304 282, 326 292"
-            fill="none"
-            stroke="#2563EB"
-            strokeWidth="6.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Green Pickup Pin (Top-Left) */}
-          <g transform="translate(78, 102)">
-            <ellipse cx="0" cy="4" rx="7" ry="3" fill="rgba(0,0,0,0.16)" />
-            <path
-              d="M0 -30 C-10 -30 -17 -22 -17 -12 C-17 0 0 12 0 12 C0 12 17 0 17 -12 C17 -22 10 -30 0 -30 Z"
-              fill="#16A34A"
-              stroke="#FFFFFF"
-              strokeWidth="2.5"
-            />
-            <circle cy="-13" r="5.5" fill="#FFFFFF" />
-          </g>
-
-          {/* Red Drop Pin (Right) */}
-          <g transform="translate(326, 290)">
-            <ellipse cx="0" cy="4" rx="7" ry="3" fill="rgba(0,0,0,0.16)" />
-            <path
-              d="M0 -30 C-10 -30 -17 -22 -17 -12 C-17 0 0 12 0 12 C0 12 17 0 17 -12 C17 -22 10 -30 0 -30 Z"
-              fill="#DC2626"
-              stroke="#FFFFFF"
-              strokeWidth="2.5"
-            />
-            <circle cy="-13" r="5.5" fill="#FFFFFF" />
-          </g>
-        </svg>
-
-        {/* Center Yellow Scooter Rider Marker */}
-        <div
-          className="absolute left-1/2 top-[47%] -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-[#ffae2e] border-[3px] border-white shadow-[0_8px_20px_rgba(255,174,46,0.55)] flex items-center justify-center pointer-events-none"
-          aria-hidden="true"
-        >
-          <BacrideSoloScooterMark className="w-9 h-7" />
-        </div>
-
-        {/* Floating Recenter Button */}
-        <button
-          type="button"
-          onClick={() => setRecentered((r) => !r)}
-          className="absolute bottom-8 right-4 w-11 h-11 rounded-full bg-white hover:bg-gray-50 active:scale-95 shadow-[0_4px_14px_rgba(0,0,0,0.14)] border border-gray-100 flex items-center justify-center text-[#111318] cursor-pointer transition-all"
-          aria-label="Recenter map"
-        >
-          <Crosshair size={22} weight="bold" />
-        </button>
+        <RiderMobileMap
+          variant="route-live"
+          etaText={statusHeading}
+          distText={activeTrip ? `${activeTrip.distanceKm} km` : 'GPS Active'}
+          riderCoords={riderCoords ?? undefined}
+          vehicleType={activeTrip?.vehicleType || vehicleType}
+          pickupCoords={activeTrip ? { lat: activeTrip.pickupLat, lng: activeTrip.pickupLng } : undefined}
+          dropCoords={activeTrip ? { lat: activeTrip.dropLat, lng: activeTrip.dropLng } : undefined}
+          routePoints={routePoints}
+        />
       </div>
 
       {/* Bottom White Action Sheet */}
-      <div className="bg-white rounded-t-[28px] -mt-5 relative z-10 px-5 pt-5 pb-4 shadow-[0_-8px_28px_rgba(0,0,0,0.12)] shrink-0">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <MapPin size={28} weight="fill" className="text-[#DC2626] shrink-0" />
-            <div className="min-w-0">
-              <div className="text-[12px] font-medium text-gray-500">Drop to</div>
-              <div className="font-display text-[17px] font-extrabold text-[#111318] truncate leading-snug">
-                Kukatpally, Hyderabad
+      {!activeTrip ? (
+        <div className="bg-white rounded-t-[28px] -mt-5 relative z-10 px-5 pt-5 pb-5 shadow-[0_-8px_28px_rgba(0,0,0,0.12)] shrink-0 text-center space-y-3">
+          <div className="text-sm font-bold text-gray-800">You have no active trip right now.</div>
+          <button
+            type="button"
+            onClick={() => onNavigate('IncomingRequest')}
+            className="w-full py-3.5 rounded-full bg-[#ffae2e] text-[#111318] font-extrabold text-sm cursor-pointer"
+          >
+            Check Incoming Requests
+          </button>
+        </div>
+      ) : (
+        <div className="bg-white rounded-t-[28px] -mt-5 relative z-10 px-5 pt-5 pb-4 shadow-[0_-8px_28px_rgba(0,0,0,0.12)] shrink-0 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <MapPin
+                size={26}
+                weight="fill"
+                className={activeTrip.status === 'ON_TRIP' ? 'text-[#DC2626]' : 'text-[#16A34A]'}
+              />
+              <div className="min-w-0">
+                <div className="text-[11px] font-medium text-gray-500">
+                  {activeTrip.status === 'ON_TRIP' ? 'Drop Destination' : 'Pickup Customer'} •{' '}
+                  {activeTrip.customer?.name || 'Customer'}
+                </div>
+                <div className="font-display text-[15px] font-extrabold text-[#111318] truncate leading-snug">
+                  {activeTrip.status === 'ON_TRIP' ? activeTrip.dropAddress : activeTrip.pickupAddress}
+                </div>
               </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setChatOpen(true)}
+                className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 text-[#111318] flex items-center justify-center cursor-pointer"
+                aria-label="Chat with customer"
+              >
+                <ChatCircleDots size={19} weight="fill" />
+              </button>
+              <a
+                href={activeTrip.customer?.phone ? `tel:${activeTrip.customer.phone}` : '#'}
+                className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 text-[#111318] flex items-center justify-center"
+                aria-label="Call customer"
+              >
+                <Phone size={19} weight="fill" />
+              </a>
             </div>
           </div>
 
-          <a
-            href="tel:+919703456789"
-            className="w-11 h-11 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-95 text-[#111318] flex items-center justify-center shrink-0 transition-all"
-            aria-label="Call customer"
-          >
-            <Phone size={20} weight="fill" />
-          </a>
+          {error && (
+            <div className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+              {error}
+            </div>
+          )}
+
+          {activeTrip.status === 'ACCEPTED' && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleArrive}
+              className="w-full h-13 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] text-[#111318] font-extrabold text-[16px] flex items-center justify-center gap-2 shadow-md cursor-pointer disabled:opacity-60"
+            >
+              <CheckCircle size={20} weight="bold" />
+              <span>{submitting ? 'Updating...' : 'Arrived at Pickup'}</span>
+            </button>
+          )}
+
+          {activeTrip.status === 'ARRIVED' && (
+            <div className="space-y-2.5">
+              <label className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl border border-amber-300 bg-amber-50/60">
+                <Key size={18} weight="bold" className="text-amber-700 shrink-0" />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={otpInput}
+                  onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="Enter 4-digit Customer Ride OTP"
+                  className="flex-1 bg-transparent text-sm font-extrabold tracking-widest text-gray-900 focus:outline-none"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleStartTrip}
+                className="w-full h-13 rounded-full bg-[#16A34A] hover:bg-[#15803D] text-white font-extrabold text-[16px] flex items-center justify-center gap-2 shadow-md cursor-pointer disabled:opacity-60"
+              >
+                <CaretDoubleRight size={20} weight="bold" />
+                <span>{submitting ? 'Verifying OTP...' : 'Verify OTP & Start Ride'}</span>
+              </button>
+            </div>
+          )}
+
+          {activeTrip.status === 'ON_TRIP' && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleCompleteTrip}
+              className="w-full h-13 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] text-[#111318] font-extrabold text-[16px] flex items-center justify-center gap-2 shadow-md cursor-pointer disabled:opacity-60"
+            >
+              <CaretDoubleRight size={20} weight="bold" />
+              <span>{submitting ? 'Completing...' : `Complete Trip • Collect ₹${Number(activeTrip.estimatedFare)}`}</span>
+            </button>
+          )}
         </div>
+      )}
 
-        <button
-          type="button"
-          onClick={() => onNavigate('Earnings')}
-          className="w-full h-14 mt-4 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] active:scale-[0.99] text-[#111318] font-extrabold text-[17px] flex items-center justify-center gap-2.5 shadow-[0_6px_18px_rgba(255,174,46,0.32)] transition-all cursor-pointer"
-        >
-          <CaretDoubleRight size={20} weight="bold" />
-          <span>Complete Trip</span>
-        </button>
-      </div>
+      {chatOpen && activeTrip && (
+        <div className="absolute inset-0 z-30 bg-black/40 flex items-end">
+          <div className="w-full bg-white rounded-t-3xl p-4 space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+              <div className="font-bold text-sm text-gray-900">
+                Chat with {activeTrip.customer?.name || 'Customer'}
+              </div>
+              <button type="button" onClick={() => setChatOpen(false)} className="p-1 text-gray-500 cursor-pointer">
+                <X size={18} weight="bold" />
+              </button>
+            </div>
+            <div className="space-y-2 max-h-48 overflow-y-auto">
+              {messages.map((m, i) => (
+                <div key={i} className={`flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}`}>
+                  <span
+                    className={`px-3 py-2 rounded-2xl text-xs max-w-[80%] ${
+                      m.from === 'me' ? 'bg-[#ffae2e] text-[#111318] font-semibold' : 'bg-gray-100 text-gray-800'
+                    }`}
+                  >
+                    {m.text}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="Type a message..."
+                className="flex-1 px-3 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-amber-400"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (draft.trim()) {
+                    socketRef.current?.emit('trip:chat', { tripId: activeTrip.id, text: draft.trim() });
+                    setDraft('');
+                  }
+                }}
+                className="px-3.5 py-2 rounded-xl bg-[#111318] text-white cursor-pointer"
+                aria-label="Send"
+              >
+                <PaperPlaneRight size={15} weight="fill" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
-      {/* Bottom Navigation */}
       <RiderBottomNav active="Home" onNavigate={onNavigate} />
     </div>
   );

@@ -13,48 +13,19 @@ export interface WalletTransaction {
   category: 'ride' | 'parcel' | 'withdraw' | 'bonus';
 }
 
-export const INITIAL_WALLET_TRANSACTIONS: WalletTransaction[] = [
-  {
-    id: 'tx-1',
-    title: 'Ride Payout (#BR892)',
-    timestamp: 'Nov 29, 2026 • 05:14 PM',
-    amount: 132,
-    type: 'credit',
-    category: 'ride',
-  },
-  {
-    id: 'tx-2',
-    title: 'Parcel Delivery (#BR889)',
-    timestamp: 'Nov 29, 2026 • 02:30 PM',
-    amount: 95,
-    type: 'credit',
-    category: 'parcel',
-  },
-  {
-    id: 'tx-3',
-    title: 'Bank Withdrawal',
-    timestamp: 'Nov 28, 2026 • 11:15 AM',
-    amount: 1500,
-    type: 'debit',
-    category: 'withdraw',
-  },
-  {
-    id: 'tx-4',
-    title: 'Daily Bonus Credited',
-    timestamp: 'Nov 27, 2026 • 10:00 AM',
-    amount: 150,
-    type: 'credit',
-    category: 'bonus',
-  },
-];
-
 export const WalletScreen: React.FC<{
   onNavigate: (route: RiderRouteName) => void;
   walletBalance: number;
   transactions: WalletTransaction[];
-  onWithdraw: (amount: number) => void;
-}> = ({ onNavigate, walletBalance, transactions, onWithdraw }) => {
+  defaultUpiId?: string;
+  onWithdraw: (amount: number, method: 'UPI' | 'BANK', destination: string) => Promise<void>;
+}> = ({ onNavigate, walletBalance, transactions, defaultUpiId = '', onWithdraw }) => {
   const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [amount, setAmount] = useState('500');
+  const [method, setMethod] = useState<'UPI' | 'BANK'>('UPI');
+  const [destination, setDestination] = useState(defaultUpiId);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const [withdrawSuccess, setWithdrawSuccess] = useState<string | null>(null);
 
   const renderCategoryIcon = (category: WalletTransaction['category']) => {
@@ -67,6 +38,36 @@ export const WalletScreen: React.FC<{
         return <Bank size={20} weight="fill" className="text-[#111318]" />;
       case 'bonus':
         return <Gift size={20} weight="fill" className="text-[#111318]" />;
+    }
+  };
+
+  const handleSubmitWithdraw = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    const amt = Number(amount);
+    if (!amt || amt < 50) {
+      setError('Minimum withdrawal is ₹50');
+      return;
+    }
+    if (amt > walletBalance) {
+      setError('Insufficient wallet balance');
+      return;
+    }
+    if (destination.trim().length < 3) {
+      setError(method === 'UPI' ? 'Enter a valid UPI ID' : 'Enter bank account details');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await onWithdraw(amt, method, destination.trim());
+      setWithdrawOpen(false);
+      setWithdrawSuccess(`Withdrawal request for ₹${amt} submitted!`);
+      setTimeout(() => setWithdrawSuccess(null), 3500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Withdrawal failed');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -88,120 +89,141 @@ export const WalletScreen: React.FC<{
       </div>
 
       {/* Main White Rounded Sheet */}
-      <div className="flex-1 min-h-0 bg-white rounded-t-[28px] px-5 pt-5 pb-4 overflow-y-auto thin-scroll space-y-5">
-        {/* Dark Available Balance Card */}
-        <div className="bg-[#16191F] rounded-[24px] p-5 shadow-[0_12px_28px_rgba(17,19,24,0.22)]">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="text-[13px] font-medium text-gray-300">
-                Available Balance
-              </div>
-              <div className="font-display text-[36px] font-extrabold text-white tracking-tight leading-tight mt-1">
-                ₹{walletBalance.toLocaleString('en-IN')}
-              </div>
+      <div className="flex-1 min-h-0 bg-white rounded-t-[28px] px-4 pt-5 pb-4 overflow-y-auto thin-scroll space-y-4">
+        <div className="bg-[#16191F] text-white rounded-3xl p-5 flex items-center justify-between shadow-md">
+          <div>
+            <div className="text-xs text-gray-400 font-semibold">Available Balance</div>
+            <div className="font-display text-3xl font-black text-[#ffae2e] mt-1">
+              ₹{walletBalance.toLocaleString('en-IN')}
             </div>
-            <Wallet size={46} weight="fill" className="text-[#ffae2e] shrink-0" />
           </div>
-
           <button
             type="button"
-            onClick={() => setWithdrawOpen(true)}
-            className="w-full h-12 mt-4 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] active:scale-[0.99] text-[#111318] font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_6px_16px_rgba(255,174,46,0.25)] transition-all cursor-pointer"
+            onClick={() => {
+              setError('');
+              setWithdrawOpen(true);
+            }}
+            className="px-4 py-2.5 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] text-[#111318] font-extrabold text-xs flex items-center gap-1.5 cursor-pointer"
           >
-            <span>Withdraw to Bank</span>
-            <ArrowRight size={18} weight="bold" />
+            <Wallet size={15} weight="fill" />
+            <span>Withdraw</span>
           </button>
         </div>
 
         {withdrawSuccess && (
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-3.5 py-2.5 rounded-2xl text-center">
+          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold px-4 py-3 rounded-2xl text-center">
             {withdrawSuccess}
           </div>
         )}
 
-        {/* Recent Transactions (Incoming & Withdrawals) */}
-        <div>
-          <h2 className="font-display text-[18px] font-extrabold text-[#111318] mb-2">
-            Recent Transactions
-          </h2>
-
-          <div className="divide-y divide-gray-100">
-            {transactions.map((tx) => {
-              const isCredit = tx.type === 'credit';
-              return (
-                <div key={tx.id} className="py-3.5 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-11 h-11 rounded-full bg-[#F3F4F6] flex items-center justify-center shrink-0">
-                      {renderCategoryIcon(tx.category)}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[15px] font-semibold text-[#111318] truncate leading-snug">
-                        {tx.title}
-                      </div>
-                      <div className="text-[12px] text-gray-500 mt-0.5 truncate">
-                        {tx.timestamp}
-                      </div>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`font-display text-[16px] font-extrabold shrink-0 ${
-                      isCredit ? 'text-[#16A34A]' : 'text-[#DC2626]'
-                    }`}
-                  >
-                    {isCredit ? '+' : '-'}₹{tx.amount.toLocaleString('en-IN')}
-                  </span>
-                </div>
-              );
-            })}
+        <div className="space-y-2">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-gray-400 px-1">
+            Transaction History
           </div>
+
+          {transactions.length === 0 ? (
+            <div className="bg-gray-50 rounded-2xl p-6 text-center text-xs text-gray-500">
+              No wallet transactions yet. Complete trips to earn!
+            </div>
+          ) : (
+            transactions.map((tx) => (
+              <div
+                key={tx.id}
+                className="bg-white rounded-2xl border border-gray-100 p-3.5 flex items-center justify-between gap-3 shadow-2xs"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center shrink-0">
+                    {renderCategoryIcon(tx.category)}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-gray-900 truncate">{tx.title}</div>
+                    <div className="text-[11px] text-gray-500 truncate mt-0.5">{tx.timestamp}</div>
+                  </div>
+                </div>
+                <div
+                  className={`text-sm font-black shrink-0 ${
+                    tx.type === 'credit' ? 'text-emerald-600' : 'text-red-600'
+                  }`}
+                >
+                  {tx.type === 'credit' ? '+' : '-'}₹{tx.amount.toLocaleString('en-IN')}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
 
-      {/* Bottom Navigation */}
-      <RiderBottomNav active="Wallet" onNavigate={onNavigate} />
-
-      {/* Withdraw to Bank Sheet */}
       {withdrawOpen && (
-        <div className="absolute inset-0 z-30 bg-black/45 flex items-end">
-          <div className="w-full bg-white rounded-t-3xl p-5 space-y-3.5 shadow-2xl">
+        <div className="absolute inset-0 z-30 bg-black/50 flex items-end">
+          <form onSubmit={handleSubmitWithdraw} className="w-full bg-white rounded-t-3xl p-5 space-y-3.5 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="font-display font-bold text-base text-[#111318]">
-                Withdraw to Bank Account
-              </h3>
+              <h3 className="font-display text-base font-extrabold text-gray-900">Withdraw Earnings</h3>
               <button
                 type="button"
                 onClick={() => setWithdrawOpen(false)}
-                className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500 cursor-pointer"
+                className="p-1 text-gray-500 cursor-pointer"
                 aria-label="Close"
               >
                 <X size={18} weight="bold" />
               </button>
             </div>
-            <div className="text-xs text-gray-500">
-              Available: <strong className="text-[#111318]">₹{walletBalance.toLocaleString('en-IN')}</strong> &bull; HDFC Bank •••• 4821
-            </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              {[500, 1000, 1500].map((amt) => (
+
+            <div className="grid grid-cols-2 gap-2">
+              {(['UPI', 'BANK'] as const).map((m) => (
                 <button
-                  key={amt}
+                  key={m}
                   type="button"
-                  disabled={walletBalance < amt}
-                  onClick={() => {
-                    onWithdraw(amt);
-                    setWithdrawOpen(false);
-                    setWithdrawSuccess(`₹${amt.toLocaleString('en-IN')} withdrawal initiated to HDFC •••• 4821.`);
-                    window.setTimeout(() => setWithdrawSuccess(null), 3000);
-                  }}
-                  className="py-3 rounded-xl border border-[#ffae2e]/60 bg-[#fff8eb] hover:bg-[#ffae2e] text-sm font-extrabold text-[#111318] disabled:opacity-40 cursor-pointer transition-colors"
+                  onClick={() => setMethod(m)}
+                  className={`py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${
+                    method === m ? 'bg-[#111318] text-white border-[#111318]' : 'bg-white text-gray-700 border-gray-200'
+                  }`}
                 >
-                  ₹{amt.toLocaleString('en-IN')}
+                  {m === 'UPI' ? 'Instant UPI' : 'Bank Transfer'}
                 </button>
               ))}
             </div>
-          </div>
+
+            <label className="block">
+              <span className="text-[11px] font-bold text-gray-500 block mb-1">Amount (₹)</span>
+              <input
+                type="number"
+                min={50}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-bold focus:outline-none focus:border-amber-400"
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-[11px] font-bold text-gray-500 block mb-1">
+                {method === 'UPI' ? 'UPI ID' : 'Account / IFSC'}
+              </span>
+              <input
+                type="text"
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+                placeholder={method === 'UPI' ? 'name@upi' : 'Account Number • IFSC'}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:border-amber-400"
+              />
+            </label>
+
+            {error && (
+              <div className="text-xs font-semibold text-red-600 bg-red-50 rounded-xl px-3 py-2">{error}</div>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-3.5 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] text-[#111318] font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            >
+              <span>{submitting ? 'Submitting...' : 'Confirm Withdrawal'}</span>
+              <ArrowRight size={16} weight="bold" />
+            </button>
+          </form>
         </div>
       )}
+
+      <RiderBottomNav active="Wallet" onNavigate={onNavigate} />
     </div>
   );
 };

@@ -4,21 +4,51 @@ import { useTranslation } from 'react-i18next';
 import { LanguageSelectorModal } from '../components/LanguageSelectorModal';
 import { getLanguageOption } from '../i18n/languages';
 import type { CustomerRouteName } from '../navigation/types';
+import type { CustomerUser } from '../services/api';
 
 export const AccountScreen: React.FC<{
   onNavigate: (route: CustomerRouteName) => void;
+  user: CustomerUser | null;
   walletBalance: number;
   onAddMoney: (amount: number) => void;
-}> = ({ onNavigate, walletBalance, onAddMoney }) => {
+  onUpdateProfile: (updates: { name: string; phone?: string }) => Promise<void>;
+  onLogout: () => void;
+}> = ({ onNavigate, user, walletBalance, onAddMoney, onUpdateProfile, onLogout }) => {
   const { t, i18n } = useTranslation();
   const [addMoneyOpen, setAddMoneyOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const [editName, setEditName] = useState(user?.name || '');
+  const [editPhone, setEditPhone] = useState(user?.phone || '');
+  const [saving, setSaving] = useState(false);
   const currentLang = getLanguageOption(i18n.resolvedLanguage || i18n.language);
+
+  const displayName = user?.name || 'Bacride User';
+  const displayContact = user?.email || user?.phone || 'No contact info';
+
+  const openProfileModal = () => {
+    setEditName(user?.name || '');
+    setEditPhone(user?.phone || '');
+    setProfileModalOpen(true);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editName.trim()) return;
+    setSaving(true);
+    try {
+      await onUpdateProfile({
+        name: editName.trim(),
+        phone: editPhone.trim() || undefined,
+      });
+      setProfileModalOpen(false);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-[#F9FAFB] relative">
-      {/* Curved golden header wrapping behind the top of the profile card */}
       <div className="bg-gradient-to-b from-[#ffae2e] via-[#ffbe4d] to-[#ffa826] px-5 pt-7 pb-14 rounded-b-[36px] shrink-0 shadow-md relative z-10">
         <div className="flex items-center justify-between">
           <button type="button" onClick={() => onNavigate('Home')} className="p-2.5 rounded-2xl bg-white/30 hover:bg-white/50 text-gray-900 cursor-pointer transition-colors shadow-2xs" aria-label={t('common.back')}>
@@ -28,7 +58,7 @@ export const AccountScreen: React.FC<{
             <User size={22} weight="duotone" className="text-gray-900" />
             <span className="font-black text-2xl text-gray-900">{t('account.title')}</span>
           </div>
-          <button type="button" onClick={() => setProfileModalOpen(true)} className="p-2.5 rounded-2xl bg-white/30 hover:bg-white/50 text-gray-900 cursor-pointer transition-colors shadow-2xs" aria-label={t('common.settings')}>
+          <button type="button" onClick={openProfileModal} className="p-2.5 rounded-2xl bg-white/30 hover:bg-white/50 text-gray-900 cursor-pointer transition-colors shadow-2xs" aria-label={t('common.settings')}>
             <Gear size={22} weight="duotone" />
           </button>
         </div>
@@ -37,20 +67,21 @@ export const AccountScreen: React.FC<{
       <div className="flex-1 min-h-0 px-4 pb-6 -mt-7 space-y-3 overflow-y-auto thin-scroll relative z-10">
         <button
           type="button"
-          onClick={() => setProfileModalOpen(true)}
+          onClick={openProfileModal}
           className="w-full bg-white rounded-xl border border-gray-200 p-3 flex items-center justify-between text-left shadow-xs hover:bg-gray-50 cursor-pointer"
         >
           <div className="flex items-center gap-3">
-            <img src={`${import.meta.env.BASE_URL}assets/avatar-arif.png`} alt="Arif Hasan" className="w-12 h-12 rounded-full object-cover border-2 border-[#ffae2e]" />
+            <div className="w-12 h-12 rounded-full bg-[#ffae2e] text-[#111318] font-black text-lg flex items-center justify-center border-2 border-amber-300 shrink-0">
+              {displayName.charAt(0).toUpperCase()}
+            </div>
             <div>
-              <div className="text-sm font-extrabold text-gray-900">Arif Hasan</div>
-              <div className="text-xs text-gray-500">+91 98480 12345</div>
+              <div className="text-sm font-extrabold text-gray-900">{displayName}</div>
+              <div className="text-xs text-gray-500">{displayContact}</div>
             </div>
           </div>
           <CaretRight size={15} weight="bold" className="text-gray-400" />
         </button>
 
-        {/* Dark Bacride Wallet Card with subtle golden diagonal glow matching costumerUI.jpeg */}
         <div className="relative overflow-hidden bg-[#161920] text-white rounded-2xl p-3.5 flex items-center justify-between gap-2 shadow-md">
           <div
             className="absolute -right-6 -top-6 w-36 h-36 rounded-full pointer-events-none"
@@ -80,7 +111,7 @@ export const AccountScreen: React.FC<{
           {[
             { label: t('account.recentRides'), icon: Clock, bg: 'bg-blue-50 text-blue-600', target: 'History' as CustomerRouteName },
             { label: t('account.savedPlaces'), icon: MapPin, bg: 'bg-rose-50 text-rose-600', target: 'SavedPlaces' as CustomerRouteName },
-            { label: t('account.referralRewards'), icon: Gift, bg: 'bg-amber-50 text-amber-600', target: 'Support' as CustomerRouteName },
+            { label: t('account.referralRewards'), icon: Gift, bg: 'bg-amber-50 text-amber-600', target: 'Wallet' as CustomerRouteName },
             { label: t('account.supportHelp'), icon: Headset, bg: 'bg-indigo-50 text-indigo-600', target: 'Support' as CustomerRouteName },
           ].map((tile) => {
             const Icon = tile.icon;
@@ -95,13 +126,17 @@ export const AccountScreen: React.FC<{
           })}
         </div>
 
-        {/* Menu items + Language selector */}
         <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
           {[
             { label: t('account.rideHistory'), icon: Clock, action: () => onNavigate('History') },
             { label: t('account.parcelHistory'), icon: Package, action: () => onNavigate('History') },
-            { label: t('account.referralAndRewards'), icon: Gift, badge: t('common.earnAmount', { amount: 100 }), action: () => onNavigate('Support') },
-            { label: t('account.profileDetails'), icon: User, action: () => setProfileModalOpen(true) },
+            {
+              label: t('account.referralAndRewards'),
+              icon: Gift,
+              badge: user?.referralCode || t('common.earnAmount', { amount: 50 }),
+              action: () => onNavigate('Wallet'),
+            },
+            { label: t('account.profileDetails'), icon: User, action: openProfileModal },
             { label: t('account.appLanguage'), icon: Translate, badge: currentLang.nativeName, action: () => setLangOpen(true) },
             { label: t('account.helpAndSupport'), icon: Headset, action: () => onNavigate('Support') },
           ].map((item) => {
@@ -156,7 +191,7 @@ export const AccountScreen: React.FC<{
 
       {profileModalOpen && (
         <div className="absolute inset-0 z-30 bg-black/40 flex items-end">
-          <div className="w-full bg-white rounded-t-3xl p-5 space-y-3 shadow-2xl">
+          <form onSubmit={handleSaveProfile} className="w-full bg-white rounded-t-3xl p-5 space-y-3 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-sm text-gray-900">Profile Details</h3>
               <button type="button" onClick={() => setProfileModalOpen(false)} className="p-1 text-gray-500 cursor-pointer" aria-label="Close">
@@ -164,26 +199,49 @@ export const AccountScreen: React.FC<{
               </button>
             </div>
             <div className="space-y-2 text-xs">
-              <div className="p-2.5 rounded-xl bg-gray-50 border border-gray-200">
+              <label className="block p-2.5 rounded-xl bg-gray-50 border border-gray-200">
                 <div className="text-[10px] text-gray-400">Full Name</div>
-                <div className="font-bold text-gray-900">Arif Hasan</div>
-              </div>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full font-bold text-gray-900 bg-transparent focus:outline-none mt-0.5"
+                />
+              </label>
               <div className="p-2.5 rounded-xl bg-gray-50 border border-gray-200">
-                <div className="text-[10px] text-gray-400">Mobile</div>
-                <div className="font-bold text-gray-900">+91 98480 12345</div>
+                <div className="text-[10px] text-gray-400">Email</div>
+                <div className="font-bold text-gray-900 mt-0.5">{user?.email || 'Not set'}</div>
               </div>
+              <label className="block p-2.5 rounded-xl bg-gray-50 border border-gray-200">
+                <div className="text-[10px] text-gray-400">Mobile</div>
+                <input
+                  type="tel"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  placeholder="Add mobile number"
+                  className="w-full font-bold text-gray-900 bg-transparent focus:outline-none mt-0.5"
+                />
+              </label>
             </div>
+            <button
+              type="submit"
+              disabled={saving}
+              className="w-full py-2.5 rounded-full btn-glass-primary text-xs font-bold cursor-pointer disabled:opacity-60"
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
             <button
               type="button"
               onClick={() => {
                 setProfileModalOpen(false);
-                onNavigate('Splash');
+                onLogout();
               }}
               className="w-full py-2.5 rounded-full bg-red-50 border border-red-200 text-red-600 text-xs font-bold cursor-pointer"
             >
               {t('common.logout')}
             </button>
-          </div>
+          </form>
         </div>
       )}
 

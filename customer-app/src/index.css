@@ -1,4 +1,33 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@keyframes bacride-radar {
+  0% {
+    transform: translate(-50%, -50%) scale(0.25);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.4);
+    opacity: 0;
+  }
+}
+
+.bacride-radar-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 90px;
+  height: 90px;
+  border-radius: 9999px;
+  background: rgba(255, 174, 46, 0.25);
+  border: 2px solid rgba(255, 174, 46, 0.75);
+  animation: bacride-radar 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.bacride-vehicle-marker {
+  transition: transform 0.65s ease-out;
+}
 
 @layer base {
   body {

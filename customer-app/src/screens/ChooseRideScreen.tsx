@@ -1,8 +1,51 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowsDownUp, CalendarBlank, CaretRight, Check, MapPin, Plus, Tag, X } from '@phosphor-icons/react';
 import { getAsset } from '../utils/assets';
-import { RIDE_OPTIONS } from '../data/mockData';
 import type { CustomerRouteName } from '../navigation/types';
+import { apiRequest } from '../services/api';
+
+interface EstimateOption {
+  vehicleType: string;
+  displayName: string;
+  etaLabel: string;
+  tagline: string;
+  imageAsset: string;
+  badge?: string | null;
+  originalFare: number;
+  discount: number;
+  finalFare: number;
+  distanceKm: number;
+  durationMin: number;
+}
+
+export interface ActiveRideData {
+  id: string;
+  bookingCode: string;
+  vehicleType: string;
+  pickupAddress: string;
+  pickupLat: number;
+  pickupLng: number;
+  dropAddress: string;
+  dropLat: number;
+  dropLng: number;
+  distanceKm: number;
+  durationMin: number;
+  estimatedFare: number;
+  startOtp: string;
+  status: string;
+  rider?: {
+    id: string;
+    name: string | null;
+    phone: string | null;
+    avatarUrl?: string | null;
+    riderProfile?: {
+      vehicleType: string;
+      vehicleNumber: string | null;
+      vehicleModel: string | null;
+      rating: number;
+    } | null;
+  } | null;
+}
 
 export const ChooseRideScreen: React.FC<{
   onNavigate: (route: CustomerRouteName) => void;
@@ -10,8 +53,25 @@ export const ChooseRideScreen: React.FC<{
   setSelectedRide: (id: string) => void;
   pickup: string;
   drop: string;
+  pickupCoords: { lat: number; lng: number };
+  dropCoords: { lat: number; lng: number };
   onSwapLocations: () => void;
-}> = ({ onNavigate, selectedRide, setSelectedRide, pickup, drop, onSwapLocations }) => {
+  onRideBooked: (ride: ActiveRideData) => void;
+}> = ({
+  onNavigate,
+  selectedRide,
+  setSelectedRide,
+  pickup,
+  drop,
+  pickupCoords,
+  dropCoords,
+  onSwapLocations,
+  onRideBooked,
+}) => {
+  const [options, setOptions] = useState<EstimateOption[]>([]);
+  const [loadingOptions, setLoadingOptions] = useState(true);
+  const [booking, setBooking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [stops, setStops] = useState<string[]>([]);
   const [addingStop, setAddingStop] = useState(false);
   const [stopDraft, setStopDraft] = useState('');
@@ -21,9 +81,68 @@ export const ChooseRideScreen: React.FC<{
   const [promoCode, setPromoCode] = useState('BACRIDE50');
   const [promoApplied, setPromoApplied] = useState(false);
 
-  const activeOption = RIDE_OPTIONS.find((r) => r.id === selectedRide) ?? RIDE_OPTIONS[0];
-  const discount = promoApplied ? Math.min(40, Math.round(activeOption.fare * 0.5)) : 0;
-  const finalFare = Math.max(30, activeOption.fare - discount + stops.length * 25);
+  useEffect(() => {
+    let active = true;
+    const loadEstimates = async () => {
+      setLoadingOptions(true);
+      try {
+        const res = await apiRequest<{ options: EstimateOption[] }>('/api/v1/rides/estimate', {
+          method: 'POST',
+          body: JSON.stringify({
+            pickupLat: pickupCoords.lat,
+            pickupLng: pickupCoords.lng,
+            dropLat: dropCoords.lat,
+            dropLng: dropCoords.lng,
+            ...(promoApplied && promoCode ? { couponCode: promoCode } : {}),
+          }),
+        });
+        if (!active) return;
+        setOptions(res.options);
+        if (res.options.length > 0 && !res.options.some((o) => o.vehicleType === selectedRide)) {
+          setSelectedRide(res.options[0].vehicleType);
+        }
+      } catch (err) {
+        if (active) setError((err as Error).message);
+      } finally {
+        if (active) setLoadingOptions(false);
+      }
+    };
+    void loadEstimates();
+    return () => {
+      active = false;
+    };
+  }, [promoApplied, promoCode, pickup, drop, pickupCoords.lat, pickupCoords.lng, dropCoords.lat, dropCoords.lng]);
+
+  const activeOption = options.find((r) => r.vehicleType === selectedRide) ?? options[0];
+  const finalFare = activeOption ? activeOption.finalFare + stops.length * 25 : 0;
+
+  const handleBookNow = async () => {
+    if (!activeOption) return;
+    setError(null);
+    setBooking(true);
+    try {
+      const ride = await apiRequest<ActiveRideData>('/api/v1/rides', {
+        method: 'POST',
+        body: JSON.stringify({
+          vehicleType: activeOption.vehicleType,
+          pickupAddress: pickup,
+          pickupLat: pickupCoords.lat,
+          pickupLng: pickupCoords.lng,
+          dropAddress: drop || 'Gachibowli Circle, Hyderabad',
+          dropLat: dropCoords.lat,
+          dropLng: dropCoords.lng,
+          ...(promoApplied && promoCode ? { couponCode: promoCode } : {}),
+          paymentMethod: 'WALLET',
+        }),
+      });
+      onRideBooked(ride);
+      onNavigate('Tracking');
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBooking(false);
+    }
+  };
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-[#F9FAFB] relative">
@@ -36,6 +155,12 @@ export const ChooseRideScreen: React.FC<{
       </div>
 
       <div className="flex-1 min-h-0 p-4 space-y-3 overflow-y-auto thin-scroll">
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-3 py-2 rounded-xl">
+            {error}
+          </div>
+        )}
+
         <div className="bg-white rounded-xl border border-gray-200 p-3 flex items-center justify-between gap-2 shadow-2xs">
           <div className="space-y-2 text-xs min-w-0 flex-1 relative">
             <div className="flex items-center gap-2">
@@ -64,62 +189,81 @@ export const ChooseRideScreen: React.FC<{
         </div>
 
         <div className="space-y-2">
-          {RIDE_OPTIONS.map((opt) => {
-            const active = opt.id === selectedRide;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setSelectedRide(opt.id)}
-                className={`w-full px-3.5 py-2.5 rounded-2xl border flex items-center justify-between text-left transition cursor-pointer ${
-                  active ? 'bg-[#FFF9EB] border-[#FFAE2E] shadow-2xs' : 'bg-white border-gray-200 hover:bg-gray-50'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-10 flex items-center justify-center shrink-0">
-                    <img src={getAsset(opt.image)} alt={opt.name} className="max-h-10 max-w-full object-contain" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-black text-gray-900">{opt.name}</span>
-                      {opt.badge && (
-                        <span className="text-[9px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-md">
-                          {opt.badge}
+          {loadingOptions ? (
+            <div className="bg-white rounded-2xl border border-gray-200 p-6 text-center text-xs text-gray-500">
+              Calculating live km fares...
+            </div>
+          ) : (
+            options.map((opt) => {
+              const active = opt.vehicleType === activeOption?.vehicleType;
+              return (
+                <button
+                  key={opt.vehicleType}
+                  type="button"
+                  onClick={() => setSelectedRide(opt.vehicleType)}
+                  className={`w-full px-3.5 py-2.5 rounded-2xl border flex items-center justify-between text-left transition cursor-pointer ${
+                    active ? 'bg-[#FFF9EB] border-[#FFAE2E] shadow-2xs' : 'bg-white border-gray-200 hover:bg-gray-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-10 flex items-center justify-center shrink-0">
+                      <img src={getAsset(opt.imageAsset)} alt={opt.displayName} className="max-h-10 max-w-full object-contain" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm font-black text-gray-900">{opt.displayName}</span>
+                        {opt.badge && (
+                          <span className="text-[9px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-md">
+                            {opt.badge}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-[11px] text-gray-500">
+                        <span>{opt.etaLabel}</span>
+                        <span className="text-emerald-600 font-bold flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          {opt.tagline}
                         </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 text-[11px] text-gray-500">
-                      <span>{opt.eta}</span>
-                      <span className="text-emerald-600 font-bold flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        {opt.range}
-                      </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="text-sm font-black text-gray-900 whitespace-nowrap">₹ {opt.fare}</span>
-                  <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center border ${
-                      active ? 'bg-[#FFAE2E] border-[#E89A1F] text-[#111318]' : 'border-gray-300'
-                    }`}
-                  >
-                    {active && <Check size={11} weight="bold" />}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+                  <div className="flex items-center gap-2.5">
+                    <div className="text-right">
+                      {opt.discount > 0 && (
+                        <div className="text-[10px] text-gray-400 line-through">₹ {opt.originalFare}</div>
+                      )}
+                      <span className="text-sm font-black text-gray-900 whitespace-nowrap">₹ {opt.finalFare}</span>
+                    </div>
+                    <span
+                      className={`w-5 h-5 rounded-full flex items-center justify-center border ${
+                        active ? 'bg-[#FFAE2E] border-[#E89A1F] text-[#111318]' : 'border-gray-300'
+                      }`}
+                    >
+                      {active && <Check size={11} weight="bold" />}
+                    </span>
+                  </div>
+                </button>
+              );
+            })
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <button type="button" onClick={() => setShowSchedule(true)} className="bg-white border border-gray-200 rounded-xl py-2.5 px-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer">
-            <CalendarBlank size={15} weight="duotone" className="text-amber-600" />
-            <span>{scheduledTime ? scheduledTime : 'Schedule Later'}</span>
-          </button>
-          <button type="button" onClick={() => setAddingStop(true)} className="bg-white border border-gray-200 rounded-xl py-2.5 px-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer">
-            <Plus size={15} weight="bold" className="text-gray-600" />
+          <button
+            type="button"
+            onClick={() => setAddingStop(true)}
+            className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-bold text-gray-700 flex items-center justify-center gap-1.5 hover:bg-gray-50 cursor-pointer"
+          >
+            <Plus size={14} weight="bold" />
             <span>Add Stop</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSchedule(true)}
+            className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-bold text-gray-700 flex items-center justify-center gap-1.5 hover:bg-gray-50 cursor-pointer"
+          >
+            <CalendarBlank size={14} weight="duotone" className="text-amber-600" />
+            <span>{scheduledTime ? scheduledTime : 'Schedule'}</span>
           </button>
         </div>
 
@@ -129,7 +273,7 @@ export const ChooseRideScreen: React.FC<{
               type="text"
               value={stopDraft}
               onChange={(e) => setStopDraft(e.target.value)}
-              placeholder="Enter stop location (e.g. Jubilee Hills)"
+              placeholder="Enter intermediate stop..."
               className="flex-1 text-xs focus:outline-none"
             />
             <button
@@ -149,7 +293,11 @@ export const ChooseRideScreen: React.FC<{
         <div className="bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-semibold text-gray-800">
             <Tag size={15} weight="duotone" className="text-amber-600" />
-            <span>{promoApplied ? `Promo Applied (${promoCode} -₹${discount})` : 'Promo Code'}</span>
+            <span>
+              {promoApplied && activeOption
+                ? `Promo Applied (${promoCode} -₹${activeOption.discount})`
+                : 'Promo Code (BACRIDE50 for 50% OFF)'}
+            </span>
           </div>
           <button type="button" onClick={() => setPromoOpen(!promoOpen)} className="text-xs font-bold text-amber-600 flex items-center gap-0.5 cursor-pointer">
             <span>{promoApplied ? 'Change' : 'Apply'}</span>
@@ -186,10 +334,11 @@ export const ChooseRideScreen: React.FC<{
         </div>
         <button
           type="button"
-          onClick={() => onNavigate('Tracking')}
-          className="px-7 py-3 rounded-full btn-glass-primary font-bold text-sm flex items-center gap-1.5 cursor-pointer"
+          disabled={booking || !activeOption}
+          onClick={handleBookNow}
+          className="px-7 py-3 rounded-full btn-glass-primary font-bold text-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
         >
-          <span>Book Now</span>
+          <span>{booking ? 'Booking...' : 'Book Now'}</span>
           <ArrowRight size={15} weight="bold" />
         </button>
       </div>

@@ -22,9 +22,25 @@ export const RiderDrawer: React.FC<{
   open: boolean;
   activeRoute: RiderRouteName;
   walletBalance: number;
+  userName?: string;
+  vehicleNumber?: string;
+  rating?: number;
+  kycStatus?: string;
   onClose: () => void;
   onNavigate: (route: RiderRouteName) => void;
-}> = ({ open, activeRoute, walletBalance, onClose, onNavigate }) => {
+  onLogout?: () => void;
+}> = ({
+  open,
+  activeRoute,
+  walletBalance,
+  userName = 'Partner',
+  vehicleNumber = 'Vehicle Pending',
+  rating = 5.0,
+  kycStatus = 'PENDING',
+  onClose,
+  onNavigate,
+  onLogout,
+}) => {
   const { t, i18n } = useTranslation();
   const [langOpen, setLangOpen] = useState(false);
 
@@ -65,17 +81,15 @@ export const RiderDrawer: React.FC<{
 
             <div className="bg-[#161920] text-white rounded-2xl p-3 flex items-center justify-between gap-2 shadow-md">
               <div className="flex items-center gap-2.5 min-w-0">
-                <img
-                  src={`${import.meta.env.BASE_URL}assets/avatar-arif.png`}
-                  alt="Arif Partner"
-                  className="w-10 h-10 rounded-full object-cover border-2 border-[#ffae2e] shrink-0"
-                />
+                <div className="w-10 h-10 rounded-full bg-[#ffae2e] text-[#111318] font-black text-base flex items-center justify-center border-2 border-white shrink-0">
+                  {userName.charAt(0).toUpperCase()}
+                </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-extrabold truncate">Arif (Partner)</div>
-                  <div className="text-[10px] text-gray-400 truncate">TS09-AB-5836</div>
+                  <div className="text-xs font-extrabold truncate">{userName}</div>
+                  <div className="text-[10px] text-gray-400 truncate">{vehicleNumber}</div>
                   <div className="flex items-center gap-1 text-[10px] text-amber-400 font-bold mt-0.5">
                     <Star size={10} weight="fill" />
-                    <span>4.9 • Verified</span>
+                    <span>{rating.toFixed(1)} • {kycStatus}</span>
                   </div>
                 </div>
               </div>
@@ -135,7 +149,11 @@ export const RiderDrawer: React.FC<{
             type="button"
             onClick={() => {
               onClose();
-              onNavigate('Splash');
+              if (onLogout) {
+                onLogout();
+              } else {
+                onNavigate('Login');
+              }
             }}
             className="w-full px-3 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center gap-2 text-xs font-bold cursor-pointer"
           >

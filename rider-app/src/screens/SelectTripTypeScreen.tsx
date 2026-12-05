@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ArrowLeft, CaretRight } from '@phosphor-icons/react';
 import { RiderBottomNav } from '../components/BottomNav';
 import type { RiderRouteName } from '../navigation/types';
+import { apiRequest } from '../services/api';
+import type { RiderProfileData } from '../types/rider';
 
 type TripTypeId = 'Ride' | 'Parcel' | 'Pick & Drop';
 
@@ -28,8 +30,15 @@ const PickDropRouteIcon: React.FC = () => (
   </svg>
 );
 
-export const SelectTripTypeScreen: React.FC<{ onNavigate: (route: RiderRouteName) => void }> = ({ onNavigate }) => {
-  const [selected, setSelected] = useState<TripTypeId>('Ride');
+export const SelectTripTypeScreen: React.FC<{
+  onNavigate: (route: RiderRouteName) => void;
+  profile?: RiderProfileData | null;
+  onProfileUpdated?: (p: RiderProfileData) => void;
+}> = ({ onNavigate, profile, onProfileUpdated }) => {
+  const [selected, setSelected] = useState<TripTypeId>(
+    profile?.acceptsParcel && !profile?.acceptsRide ? 'Parcel' : 'Ride'
+  );
+  const [saving, setSaving] = useState(false);
 
   const options: {
     id: TripTypeId;
@@ -98,8 +107,25 @@ export const SelectTripTypeScreen: React.FC<{ onNavigate: (route: RiderRouteName
             <button
               key={opt.id}
               type="button"
-              onClick={() => {
+              disabled={saving}
+              onClick={async () => {
                 setSelected(opt.id);
+                setSaving(true);
+                try {
+                  const updated = await apiRequest<RiderProfileData>('/api/v1/rider/availability', {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                      isOnline: profile?.isOnline ?? true,
+                      acceptsRide: opt.id !== 'Parcel',
+                      acceptsParcel: opt.id !== 'Ride',
+                    }),
+                  });
+                  onProfileUpdated?.(updated);
+                } catch {
+                  // ignore
+                } finally {
+                  setSaving(false);
+                }
                 onNavigate(opt.target);
               }}
               className={`w-full rounded-2xl px-4 py-4 flex items-center justify-between gap-3 text-left transition-all cursor-pointer active:scale-[0.99] ${
