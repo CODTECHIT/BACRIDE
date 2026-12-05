@@ -166,6 +166,7 @@ export function App() {
         if (prev.some((o) => o.rideId === offer.rideId)) return prev;
         return [offer, ...prev];
       });
+      setRoute((curr) => (curr === 'OnTrip' ? curr : 'IncomingRequest'));
     });
 
     return () => {
