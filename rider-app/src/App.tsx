@@ -60,6 +60,7 @@ export function App() {
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
   const [todayEarnings, setTodayEarnings] = useState<DailyEarningsSummary | null>(null);
   const [offers, setOffers] = useState<TripOfferData[]>([]);
+  const [declinedIds, setDeclinedIds] = useState<string[]>([]);
   const [activeTrip, setActiveTrip] = useState<ActiveRiderTrip | null>(null);
   const [riderCoords, setRiderCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [togglingOnline, setTogglingOnline] = useState(false);
@@ -165,6 +166,7 @@ export function App() {
     socketRef.current = socket;
 
     socket.on('trip:offer', (offer: TripOfferData) => {
+      if (declinedIds.includes(offer.rideId)) return;
       setOffers((prev) => {
         if (prev.some((o) => o.rideId === offer.rideId)) return prev;
         return [offer, ...prev];
@@ -172,11 +174,69 @@ export function App() {
       setRoute((curr) => (curr === 'OnTrip' ? curr : 'IncomingRequest'));
     });
 
+    socket.on('ride:status', (payload: { rideId: string; status: string }) => {
+      if (payload.status !== 'SEARCHING') {
+        setOffers((prev) => prev.filter((o) => o.rideId !== payload.rideId));
+      }
+    });
+
     return () => {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [user?.id]);
+  }, [user?.id, declinedIds]);
+
+  // Auto-poll nearby SEARCHING rides when Online so incoming rides pop up instantly
+  useEffect(() => {
+    if (!getStoredToken() || !profile?.isOnline || activeTrip) return;
+
+    const checkNearby = async () => {
+      try {
+        const res = await apiRequest<{
+          rides: {
+            id: string;
+            bookingCode: string;
+            vehicleType: string;
+            pickupAddress: string;
+            pickupLat: number;
+            pickupLng: number;
+            dropAddress: string;
+            dropLat: number;
+            dropLng: number;
+            distanceKm: number;
+            estimatedFare: number | string;
+          }[];
+        }>('/api/v1/rider/requests/nearby');
+
+        const fresh: TripOfferData[] = (res.rides || [])
+          .filter((r) => !declinedIds.includes(r.id))
+          .map((r) => ({
+            rideId: r.id,
+            bookingCode: r.bookingCode,
+            vehicleType: r.vehicleType,
+            pickupAddress: r.pickupAddress,
+            pickupLat: r.pickupLat,
+            pickupLng: r.pickupLng,
+            dropAddress: r.dropAddress,
+            dropLat: r.dropLat,
+            dropLng: r.dropLng,
+            distanceKm: r.distanceKm,
+            estimatedFare: Number(r.estimatedFare),
+          }));
+
+        setOffers(fresh);
+        if (fresh.length > 0) {
+          setRoute((curr) => (curr === 'Home' ? 'IncomingRequest' : curr));
+        }
+      } catch {
+        // ignore transient poll error
+      }
+    };
+
+    void checkNearby();
+    const timer = window.setInterval(() => void checkNearby(), 4000);
+    return () => window.clearInterval(timer);
+  }, [profile?.isOnline, activeTrip?.id, declinedIds]);
 
   const handleAuthSuccess = async (authedUser: RiderUser, isNewRegistration?: boolean) => {
     setUser(authedUser);
@@ -290,9 +350,10 @@ export function App() {
           offers={offers}
           riderCoords={riderCoords}
           onSyncOffers={setOffers}
-          onDeclineOffer={(rideId) =>
-            setOffers((prev) => prev.filter((o) => o.rideId !== rideId))
-          }
+          onDeclineOffer={(rideId) => {
+            setDeclinedIds((prev) => (prev.includes(rideId) ? prev : [...prev, rideId]));
+            setOffers((prev) => prev.filter((o) => o.rideId !== rideId));
+          }}
           onTripAccepted={(trip) => {
             setOffers((prev) => prev.filter((o) => o.rideId !== trip.id));
             setActiveTrip(trip);

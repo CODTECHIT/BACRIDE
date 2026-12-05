@@ -67,9 +67,7 @@ export const IncomingRequestScreen: React.FC<{
   };
 
   useEffect(() => {
-    if (offers.length === 0) {
-      void fetchNearby();
-    }
+    void fetchNearby();
   }, []);
 
   useEffect(() => {

@@ -244,15 +244,16 @@ riderRouter.post('/kyc/submit', validateBody(kycSubmitSchema), async (req, res, 
 
 riderRouter.get('/requests/nearby', async (_req, res, next) => {
   try {
+    const recentCutoff = new Date(Date.now() - 30 * 60 * 1000);
     const [rides, parcels] = await Promise.all([
       prisma.ride.findMany({
-        where: { status: 'SEARCHING' },
+        where: { status: 'SEARCHING', createdAt: { gte: recentCutoff } },
         orderBy: { createdAt: 'desc' },
         take: 15,
         include: { customer: { select: { name: true, phone: true } } },
       }),
       prisma.parcel.findMany({
-        where: { status: 'SEARCHING' },
+        where: { status: 'SEARCHING', createdAt: { gte: recentCutoff } },
         orderBy: { createdAt: 'desc' },
         take: 15,
         include: { customer: { select: { name: true, phone: true } } },
