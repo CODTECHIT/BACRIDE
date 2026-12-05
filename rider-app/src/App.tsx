@@ -150,7 +150,7 @@ export function App() {
     };
 
     sendLocation();
-    const timer = window.setInterval(sendLocation, 8000);
+    const timer = window.setInterval(sendLocation, activeTrip ? 4000 : 8000);
     return () => window.clearInterval(timer);
   }, [profile?.isOnline, activeTrip?.id, riderCoords?.lat, riderCoords?.lng]);
 

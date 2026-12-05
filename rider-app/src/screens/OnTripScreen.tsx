@@ -8,6 +8,7 @@ import {
   CurrencyInr,
   Key,
   MapPin,
+  NavigationArrow,
   PaperPlaneRight,
   Phone,
   QrCode,
@@ -36,6 +37,8 @@ export const OnTripScreen: React.FC<{
   onTripCompleted,
 }) => {
   const [routePoints, setRoutePoints] = useState<[number, number][]>([]);
+  const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
+  const [routeDurationMin, setRouteDurationMin] = useState<number | null>(null);
   const [otpInput, setOtpInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -63,14 +66,36 @@ export const OnTripScreen: React.FC<{
   useEffect(() => {
     if (!activeTrip) {
       setRoutePoints([]);
+      setRouteDistanceKm(null);
+      setRouteDurationMin(null);
       return;
     }
-    apiRequest<{ polyline: [number, number][] }>(
-      `/api/v1/places/directions?originLat=${activeTrip.pickupLat}&originLng=${activeTrip.pickupLng}&destLat=${activeTrip.dropLat}&destLng=${activeTrip.dropLng}&vehicleType=${encodeURIComponent(activeTrip.vehicleType)}`
+
+    const headingToPickup = activeTrip.status === 'ACCEPTED' || activeTrip.status === 'ARRIVED';
+    const originLat = headingToPickup ? riderCoords?.lat ?? activeTrip.pickupLat : activeTrip.pickupLat;
+    const originLng = headingToPickup ? riderCoords?.lng ?? activeTrip.pickupLng : activeTrip.pickupLng;
+    const destLat = headingToPickup ? activeTrip.pickupLat : activeTrip.dropLat;
+    const destLng = headingToPickup ? activeTrip.pickupLng : activeTrip.dropLng;
+
+    apiRequest<{ distanceKm: number; durationMin: number; polyline: [number, number][] }>(
+      `/api/v1/places/directions?originLat=${originLat}&originLng=${originLng}&destLat=${destLat}&destLng=${destLng}&vehicleType=${encodeURIComponent(activeTrip.vehicleType)}`
     )
-      .then((res) => setRoutePoints(res.polyline || []))
+      .then((res) => {
+        setRoutePoints(res.polyline || []);
+        setRouteDistanceKm(res.distanceKm ?? null);
+        setRouteDurationMin(res.durationMin ?? null);
+      })
       .catch(() => setRoutePoints([]));
-  }, [activeTrip?.id, activeTrip?.pickupLat, activeTrip?.dropLat]);
+  }, [
+    activeTrip?.id,
+    activeTrip?.status,
+    activeTrip?.pickupLat,
+    activeTrip?.pickupLng,
+    activeTrip?.dropLat,
+    activeTrip?.dropLng,
+    riderCoords?.lat,
+    riderCoords?.lng,
+  ]);
 
   useEffect(() => {
     if (!activeTrip?.id) return;
@@ -186,6 +211,26 @@ export const OnTripScreen: React.FC<{
     ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`
     : '';
 
+  const headingToPickup =
+    activeTrip?.status === 'ACCEPTED' || activeTrip?.status === 'ARRIVED';
+  const mapDistText = activeTrip
+    ? headingToPickup
+      ? routeDistanceKm !== null
+        ? `${routeDistanceKm} km to pickup${routeDurationMin ? ` • ${routeDurationMin} min` : ''}`
+        : 'Calculating pickup distance...'
+      : `${routeDistanceKm ?? activeTrip.distanceKm} km to drop`
+    : 'GPS Active';
+
+  const openGoogleMapsNav = (lat: number, lng: number) => {
+    const vt = (activeTrip?.vehicleType || '').toUpperCase();
+    const mode = vt === 'BIKE' || vt === 'SCOOTY' || vt === 'BIKE_LITE' ? 'two-wheeler' : 'driving';
+    window.open(
+      `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=${mode}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+  };
+
   const statusHeading = !activeTrip
     ? 'No Active Trip'
     : activeTrip.status === 'ACCEPTED'
@@ -233,11 +278,23 @@ export const OnTripScreen: React.FC<{
         <RiderMobileMap
           variant="route-live"
           etaText={statusHeading}
-          distText={activeTrip ? `${activeTrip.distanceKm} km` : 'GPS Active'}
+          distText={mapDistText}
           riderCoords={riderCoords ?? undefined}
           vehicleType={activeTrip?.vehicleType || vehicleType}
-          pickupCoords={activeTrip ? { lat: activeTrip.pickupLat, lng: activeTrip.pickupLng } : undefined}
-          dropCoords={activeTrip ? { lat: activeTrip.dropLat, lng: activeTrip.dropLng } : undefined}
+          pickupCoords={
+            activeTrip
+              ? headingToPickup
+                ? riderCoords ?? { lat: activeTrip.pickupLat, lng: activeTrip.pickupLng }
+                : { lat: activeTrip.pickupLat, lng: activeTrip.pickupLng }
+              : undefined
+          }
+          dropCoords={
+            activeTrip
+              ? headingToPickup
+                ? { lat: activeTrip.pickupLat, lng: activeTrip.pickupLng }
+                : { lat: activeTrip.dropLat, lng: activeTrip.dropLng }
+              : undefined
+          }
           routePoints={routePoints}
         />
       </div>
@@ -300,15 +357,25 @@ export const OnTripScreen: React.FC<{
           )}
 
           {activeTrip.status === 'ACCEPTED' && (
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={handleArrive}
-              className="w-full h-13 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] text-[#111318] font-extrabold text-[16px] flex items-center justify-center gap-2 shadow-md cursor-pointer disabled:opacity-60"
-            >
-              <CheckCircle size={20} weight="bold" />
-              <span>{submitting ? 'Updating...' : 'Arrived at Pickup'}</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => openGoogleMapsNav(activeTrip.pickupLat, activeTrip.pickupLng)}
+                className="h-13 rounded-full bg-[#111318] hover:bg-gray-900 text-white font-extrabold text-[13px] flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
+              >
+                <NavigationArrow size={17} weight="fill" className="text-[#ffae2e]" />
+                <span>Navigate to Pickup</span>
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleArrive}
+                className="h-13 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] text-[#111318] font-extrabold text-[13px] flex items-center justify-center gap-1.5 shadow-md cursor-pointer disabled:opacity-60"
+              >
+                <CheckCircle size={17} weight="bold" />
+                <span>{submitting ? 'Updating...' : 'Arrived at Pickup'}</span>
+              </button>
+            </div>
           )}
 
           {activeTrip.status === 'ARRIVED' && (

@@ -205,7 +205,7 @@ export const MobileMap: React.FC<{
     } else {
       riderMarkerRef.current = L.marker([riderPosition.lat, riderPosition.lng], { icon }).addTo(group);
     }
-  }, [variant, riderPosition?.lat, riderPosition?.lng, riderPosition?.heading, riderPosition?.vehicleType]);
+  }, [variant, riderPosition?.lat, riderPosition?.lng, riderPosition?.heading, riderPosition?.vehicleType, routePoints]);
 
   const handleRecenter = () => {
     if (onRecenter) {

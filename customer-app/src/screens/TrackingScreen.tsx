@@ -15,6 +15,7 @@ export const TrackingScreen: React.FC<{
   const [ride, setRide] = useState<ActiveRideData | null>(activeRide);
   const [riderPos, setRiderPos] = useState<LiveRiderPosition | null>(null);
   const [routePoints, setRoutePoints] = useState<[number, number][]>([]);
+  const [pickupEtaText, setPickupEtaText] = useState<string | null>(null);
   const [searchProgress, setSearchProgress] = useState(20);
   const [cancelling, setCancelling] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -33,14 +34,32 @@ export const TrackingScreen: React.FC<{
     setRide(activeRide);
     if (!activeRide) {
       setRoutePoints([]);
+      setPickupEtaText(null);
       return;
     }
-    apiRequest<{ polyline: [number, number][] }>(
-      `/api/v1/places/directions?originLat=${activeRide.pickupLat}&originLng=${activeRide.pickupLng}&destLat=${activeRide.dropLat}&destLng=${activeRide.dropLng}&vehicleType=${encodeURIComponent(activeRide.vehicleType)}`
+  }, [activeRide?.id]);
+
+  useEffect(() => {
+    if (!ride) return;
+    const isComingToPickup = ride.status === 'ACCEPTED';
+    const originLat = isComingToPickup && riderPos ? riderPos.lat : ride.pickupLat;
+    const originLng = isComingToPickup && riderPos ? riderPos.lng : ride.pickupLng;
+    const destLat = isComingToPickup ? ride.pickupLat : ride.dropLat;
+    const destLng = isComingToPickup ? ride.pickupLng : ride.dropLng;
+
+    apiRequest<{ distanceKm: number; durationMin: number; polyline: [number, number][] }>(
+      `/api/v1/places/directions?originLat=${originLat}&originLng=${originLng}&destLat=${destLat}&destLng=${destLng}&vehicleType=${encodeURIComponent(ride.vehicleType)}`
     )
-      .then((res) => setRoutePoints(res.polyline || []))
+      .then((res) => {
+        setRoutePoints(res.polyline || []);
+        if (isComingToPickup && riderPos) {
+          setPickupEtaText(`${res.distanceKm} km • ${res.durationMin} min away`);
+        } else {
+          setPickupEtaText(null);
+        }
+      })
       .catch(() => setRoutePoints([]));
-  }, [activeRide]);
+  }, [ride?.id, ride?.status, riderPos?.lat, riderPos?.lng]);
 
   useEffect(() => {
     const rideId = ride?.id;
@@ -204,9 +223,27 @@ export const TrackingScreen: React.FC<{
         <MobileMap
           variant={isSearching ? 'searching' : 'route-live'}
           etaText={statusLabel}
-          distText={ride ? `${ride.distanceKm} km • ₹${ride.estimatedFare}` : 'Live'}
-          pickupCoords={ride ? { lat: ride.pickupLat, lng: ride.pickupLng } : undefined}
-          dropCoords={ride ? { lat: ride.dropLat, lng: ride.dropLng } : undefined}
+          distText={
+            ride?.status === 'ACCEPTED' && pickupEtaText
+              ? pickupEtaText
+              : ride
+              ? `${ride.distanceKm} km • ₹${ride.estimatedFare}`
+              : 'Live'
+          }
+          pickupCoords={
+            ride
+              ? ride.status === 'ACCEPTED' && riderPos
+                ? { lat: riderPos.lat, lng: riderPos.lng }
+                : { lat: ride.pickupLat, lng: ride.pickupLng }
+              : undefined
+          }
+          dropCoords={
+            ride
+              ? ride.status === 'ACCEPTED'
+                ? { lat: ride.pickupLat, lng: ride.pickupLng }
+                : { lat: ride.dropLat, lng: ride.dropLng }
+              : undefined
+          }
           routePoints={routePoints}
           riderPosition={
             riderPos ?? (ride ? { lat: ride.pickupLat, lng: ride.pickupLng, heading: -28, vehicleType: ride.vehicleType } : null)
