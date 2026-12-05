@@ -209,6 +209,19 @@ ridesRouter.post('/', validateBody(createRideSchema), async (req, res, next) => 
 
     const netFare = Math.max(0, estimatedFare - discountAmount);
 
+    let customer = await prisma.user.findUnique({
+      where: { id: req.user!.sub },
+      select: { id: true, rideOtp: true },
+    });
+    let customerOtp = customer?.rideOtp;
+    if (!customerOtp) {
+      customerOtp = generateStartOtp();
+      await prisma.user.update({
+        where: { id: req.user!.sub },
+        data: { rideOtp: customerOtp },
+      });
+    }
+
     const ride = await prisma.ride.create({
       data: {
         bookingCode: generateCode('BR'),
@@ -226,7 +239,7 @@ ridesRouter.post('/', validateBody(createRideSchema), async (req, res, next) => 
         discountAmount,
         couponCode: appliedCoupon,
         paymentMethod: body.paymentMethod,
-        startOtp: generateStartOtp(),
+        startOtp: customerOtp,
         status: 'SEARCHING',
       },
     });

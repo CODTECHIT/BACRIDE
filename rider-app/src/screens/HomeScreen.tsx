@@ -47,6 +47,7 @@ export const HomeScreen: React.FC<{
   onNavigate: (route: RiderRouteName) => void;
   onOpenMenu: () => void;
   walletBalance: number;
+  companyDebt?: number;
   userName?: string;
   profile: RiderProfileData | null;
   todayEarnings: DailyEarningsSummary | null;
@@ -60,6 +61,7 @@ export const HomeScreen: React.FC<{
   onNavigate,
   onOpenMenu,
   walletBalance,
+  companyDebt = 0,
   userName = 'Partner',
   profile,
   todayEarnings,
@@ -262,6 +264,11 @@ export const HomeScreen: React.FC<{
             <div className="text-[12px] font-semibold text-[#16A34A] mt-1">
               Wallet Balance: ₹{walletBalance.toLocaleString('en-IN')}
             </div>
+            {companyDebt > 0 && (
+              <div className="text-[11px] font-bold text-red-600 mt-0.5">
+                Company Debt Due: ₹{companyDebt.toLocaleString('en-IN')}
+              </div>
+            )}
           </div>
           <YellowWalletIllustration />
         </div>

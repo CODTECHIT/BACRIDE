@@ -123,6 +123,7 @@ authRouter.post('/register', validateBody(registerSchema), async (req, res, next
           phone: cleanPhone,
           passwordHash: hashPassword(body.password),
           role: body.role,
+          rideOtp: String(Math.floor(1000 + Math.random() * 9000)),
           referralCode: generateReferralCode(body.name || normalizedEmail),
           referredById: referrer?.id,
         },
@@ -415,11 +416,19 @@ authRouter.post('/logout', requireAuth, async (req, res, next) => {
 
 authRouter.get('/me', requireAuth, async (req, res, next) => {
   try {
-    const user = await prisma.user.findUnique({
+    let user = await prisma.user.findUnique({
       where: { id: req.user!.sub },
       include: { wallet: true },
     });
     if (!user) throw new AppError('User not found', 404, 'NOT_FOUND');
+
+    if (!user.rideOtp) {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: { rideOtp: String(Math.floor(1000 + Math.random() * 9000)) },
+        include: { wallet: true },
+      });
+    }
 
     res.json({
       success: true,
@@ -430,6 +439,7 @@ authRouter.get('/me', requireAuth, async (req, res, next) => {
         email: user.email,
         role: user.role,
         status: user.status,
+        rideOtp: user.rideOtp,
         avatarUrl: user.avatarUrl,
         preferredLang: user.preferredLang,
         referralCode: user.referralCode,

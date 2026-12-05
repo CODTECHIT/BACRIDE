@@ -31,6 +31,7 @@ walletRouter.get('/', async (req, res, next) => {
       success: true,
       data: {
         balance: Number(wallet.balance),
+        companyDebt: Number(wallet.companyDebt),
         transactions: wallet.transactions.map((tx) => ({
           ...tx,
           amount: Number(tx.amount),

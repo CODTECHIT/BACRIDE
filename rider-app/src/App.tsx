@@ -31,6 +31,7 @@ import type {
 
 interface WalletApiResponse {
   balance: number;
+  companyDebt?: number;
   transactions: {
     id: string;
     title: string;
@@ -55,6 +56,7 @@ export function App() {
   const [user, setUser] = useState<RiderUser | null>(() => getStoredUser());
   const [profile, setProfile] = useState<RiderProfileData | null>(null);
   const [walletBalance, setWalletBalance] = useState(0);
+  const [companyDebt, setCompanyDebt] = useState(0);
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
   const [todayEarnings, setTodayEarnings] = useState<DailyEarningsSummary | null>(null);
   const [offers, setOffers] = useState<TripOfferData[]>([]);
@@ -79,6 +81,7 @@ export function App() {
       updateStoredUser(me);
       setProfile(prof);
       setWalletBalance(wallet.balance);
+      setCompanyDebt(Number(wallet.companyDebt ?? 0));
       setTransactions(
         (wallet.transactions || []).map((tx) => ({
           id: tx.id,
@@ -262,6 +265,7 @@ export function App() {
           onNavigate={setRoute}
           onOpenMenu={() => setDrawerOpen(true)}
           walletBalance={walletBalance}
+          companyDebt={companyDebt}
           userName={user?.name || undefined}
           profile={profile}
           todayEarnings={todayEarnings}
@@ -320,6 +324,7 @@ export function App() {
         <WalletScreen
           onNavigate={setRoute}
           walletBalance={walletBalance}
+          companyDebt={companyDebt}
           transactions={transactions}
           defaultUpiId={profile?.upiId || ''}
           onWithdraw={handleWithdraw}

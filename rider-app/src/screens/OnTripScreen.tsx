@@ -5,10 +5,13 @@ import {
   CaretDoubleRight,
   ChatCircleDots,
   CheckCircle,
+  CurrencyInr,
   Key,
   MapPin,
   PaperPlaneRight,
   Phone,
+  QrCode,
+  Star,
   X,
 } from '@phosphor-icons/react';
 import { RiderBottomNav } from '../components/BottomNav';
@@ -36,10 +39,26 @@ export const OnTripScreen: React.FC<{
   const [otpInput, setOtpInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  // Destination arrival -> Payment collection -> Rating flow
+  const [arrivedAtDest, setArrivedAtDest] = useState(false);
+  const [slideProgress, setSlideProgress] = useState(0);
+  const [collectMethod, setCollectMethod] = useState<'ONLINE' | 'CASH'>('ONLINE');
+  const [ratingOpen, setRatingOpen] = useState(false);
+  const [completedTripId, setCompletedTripId] = useState<string | null>(null);
+  const [customerRating, setCustomerRating] = useState(5);
+  const [customerFeedback, setCustomerFeedback] = useState('');
+  const [submittingRating, setSubmittingRating] = useState(false);
+
   const [chatOpen, setChatOpen] = useState(false);
   const [messages, setMessages] = useState<{ from: string; text: string }[]>([]);
   const [draft, setDraft] = useState('');
   const socketRef = useRef<Socket | null>(null);
+
+  useEffect(() => {
+    setArrivedAtDest(false);
+    setSlideProgress(0);
+  }, [activeTrip?.id, activeTrip?.status]);
 
   useEffect(() => {
     if (!activeTrip) {
@@ -125,9 +144,10 @@ export const OnTripScreen: React.FC<{
     try {
       await apiRequest(`/api/v1/rider/trips/${activeTrip.id}/complete`, {
         method: 'POST',
+        body: JSON.stringify({ paymentCollectedMethod: collectMethod }),
       });
-      onTripCompleted();
-      onNavigate('Earnings');
+      setCompletedTripId(activeTrip.id);
+      setRatingOpen(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to complete trip');
     } finally {
@@ -135,12 +155,45 @@ export const OnTripScreen: React.FC<{
     }
   };
 
+  const handleSubmitCustomerRating = async () => {
+    if (completedTripId) {
+      setSubmittingRating(true);
+      try {
+        await apiRequest(`/api/v1/rider/trips/${completedTripId}/rate-customer`, {
+          method: 'POST',
+          body: JSON.stringify({
+            rating: customerRating,
+            feedback: customerFeedback.trim() || undefined,
+          }),
+        });
+      } catch {
+        // ignore if skipped/failed
+      } finally {
+        setSubmittingRating(false);
+      }
+    }
+    setRatingOpen(false);
+    setCompletedTripId(null);
+    onTripCompleted();
+    onNavigate('Earnings');
+  };
+
+  const fare = activeTrip ? Number(activeTrip.estimatedFare) : 0;
+  const upiUri = activeTrip
+    ? `upi://pay?pa=bacride@upi&pn=Bacride&am=${fare}&cu=INR&tn=Ride-${activeTrip.bookingCode}`
+    : '';
+  const qrUrl = upiUri
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`
+    : '';
+
   const statusHeading = !activeTrip
     ? 'No Active Trip'
     : activeTrip.status === 'ACCEPTED'
     ? 'Heading to Pickup'
     : activeTrip.status === 'ARRIVED'
     ? 'Arrived at Pickup'
+    : arrivedAtDest
+    ? 'Collect Payment'
     : 'Trip in Progress';
 
   return (
@@ -162,7 +215,7 @@ export const OnTripScreen: React.FC<{
             </h1>
             {activeTrip && (
               <span className="text-[11px] text-amber-300 font-semibold">
-                #{activeTrip.bookingCode} • ₹{Number(activeTrip.estimatedFare)}
+                #{activeTrip.bookingCode} • ₹{fare}
               </span>
             )}
           </div>
@@ -175,7 +228,7 @@ export const OnTripScreen: React.FC<{
         )}
       </div>
 
-      {/* Live Leaflet Map */}
+      {/* Live Map */}
       <div className="flex-1 min-h-0 relative rounded-t-[28px] overflow-hidden bg-[#EAECEF]">
         <RiderMobileMap
           variant="route-live"
@@ -202,7 +255,7 @@ export const OnTripScreen: React.FC<{
           </button>
         </div>
       ) : (
-        <div className="bg-white rounded-t-[28px] -mt-5 relative z-10 px-5 pt-5 pb-4 shadow-[0_-8px_28px_rgba(0,0,0,0.12)] shrink-0 space-y-3">
+        <div className="bg-white rounded-t-[28px] -mt-5 relative z-10 px-5 pt-4 pb-4 shadow-[0_-8px_28px_rgba(0,0,0,0.12)] shrink-0 space-y-3 max-h-[62%] overflow-y-auto thin-scroll">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <MapPin
@@ -284,17 +337,174 @@ export const OnTripScreen: React.FC<{
             </div>
           )}
 
-          {activeTrip.status === 'ON_TRIP' && (
+          {activeTrip.status === 'ON_TRIP' && !arrivedAtDest && (
+            <div className="space-y-2">
+              <div className="relative h-13 rounded-full bg-[#111318] p-1 flex items-center overflow-hidden">
+                <span className="w-full text-center text-xs font-extrabold text-amber-300 pointer-events-none select-none">
+                  Slide to Arrived at Destination →
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={slideProgress}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setSlideProgress(val);
+                    if (val >= 90) {
+                      setArrivedAtDest(true);
+                    }
+                  }}
+                  onMouseUp={() => {
+                    if (slideProgress < 90) setSlideProgress(0);
+                  }}
+                  onTouchEnd={() => {
+                    if (slideProgress < 90) setSlideProgress(0);
+                  }}
+                  aria-label="Slide to Arrived at Destination"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
+                />
+                <div
+                  className="absolute left-1 top-1 bottom-1 w-11 rounded-full bg-[#ffae2e] text-[#111318] flex items-center justify-center shadow-md pointer-events-none transition-all"
+                  style={{ transform: `translateX(${slideProgress * 2.2}px)` }}
+                >
+                  <CaretDoubleRight size={18} weight="bold" />
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setArrivedAtDest(true)}
+                className="w-full py-2 text-[11px] font-bold text-gray-500 hover:text-gray-800 cursor-pointer"
+              >
+                Or tap here to confirm Arrived at Destination
+              </button>
+            </div>
+          )}
+
+          {activeTrip.status === 'ON_TRIP' && arrivedAtDest && (
+            <div className="space-y-3 pt-1">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCollectMethod('ONLINE')}
+                  className={`py-2.5 rounded-2xl border text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
+                    collectMethod === 'ONLINE'
+                      ? 'bg-[#111318] text-white border-[#111318]'
+                      : 'bg-gray-50 text-gray-700 border-gray-200'
+                  }`}
+                >
+                  <QrCode size={16} weight="bold" />
+                  <span>Online (Company QR)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCollectMethod('CASH')}
+                  className={`py-2.5 rounded-2xl border text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
+                    collectMethod === 'CASH'
+                      ? 'bg-[#111318] text-white border-[#111318]'
+                      : 'bg-gray-50 text-gray-700 border-gray-200'
+                  }`}
+                >
+                  <CurrencyInr size={16} weight="bold" />
+                  <span>Cash</span>
+                </button>
+              </div>
+
+              {collectMethod === 'ONLINE' ? (
+                <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3 flex items-center gap-3">
+                  <img
+                    src={qrUrl}
+                    alt="Bacride Company Payment QR"
+                    className="w-24 h-24 rounded-xl bg-white p-1 border border-amber-200 shrink-0"
+                  />
+                  <div className="text-xs space-y-1">
+                    <div className="font-black text-gray-900">Bacride Official UPI QR</div>
+                    <div className="text-gray-600">
+                      Ask customer to scan &amp; pay <b>₹{fare}</b>.
+                    </div>
+                    <div className="text-[10px] font-bold text-emerald-700">
+                      85% credited to your wallet (after 15% fee &amp; any debt settlement).
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-gray-50 border border-gray-200 rounded-2xl p-3 text-xs space-y-1">
+                  <div className="font-black text-gray-900">Collect ₹{fare} Cash from Customer</div>
+                  <div className="text-[11px] text-gray-600">
+                    15% platform fee (₹{Math.round(fare * 0.15)}) will be added to your wallet Company Debt and auto-deducted from your next online ride.
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleCompleteTrip}
+                className="w-full h-13 rounded-full bg-[#16A34A] hover:bg-[#15803D] text-white font-extrabold text-[15px] flex items-center justify-center gap-2 shadow-md cursor-pointer disabled:opacity-60"
+              >
+                <CheckCircle size={20} weight="bold" />
+                <span>
+                  {submitting
+                    ? 'Completing...'
+                    : `Collect ₹${fare} (${collectMethod}) & Complete Ride`}
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Post-Ride Customer Rating Modal */}
+      {ratingOpen && (
+        <div className="absolute inset-0 z-40 bg-black/55 flex items-center justify-center p-5">
+          <div className="w-full bg-white rounded-3xl p-5 space-y-4 shadow-2xl border border-amber-200">
+            <div className="text-center space-y-1">
+              <div className="text-xs font-black uppercase tracking-wider text-emerald-600">
+                Ride Completed
+              </div>
+              <h3 className="text-lg font-black text-gray-900">
+                Rate {activeTrip?.customer?.name || 'Customer'}
+              </h3>
+              <p className="text-xs text-gray-500">
+                Collected ₹{fare} ({collectMethod})
+              </p>
+            </div>
+
+            <div className="flex items-center justify-center gap-2 py-1">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setCustomerRating(star)}
+                  className="p-1 cursor-pointer hover:scale-110 transition-transform"
+                  aria-label={`Rate ${star} stars`}
+                >
+                  <Star
+                    size={32}
+                    weight={star <= customerRating ? 'fill' : 'regular'}
+                    className={star <= customerRating ? 'text-[#FFAE2E]' : 'text-gray-300'}
+                  />
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              rows={2}
+              value={customerFeedback}
+              onChange={(e) => setCustomerFeedback(e.target.value)}
+              placeholder="Optional review about customer..."
+              className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-amber-400 resize-none"
+            />
+
             <button
               type="button"
-              disabled={submitting}
-              onClick={handleCompleteTrip}
-              className="w-full h-13 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] text-[#111318] font-extrabold text-[16px] flex items-center justify-center gap-2 shadow-md cursor-pointer disabled:opacity-60"
+              disabled={submittingRating}
+              onClick={handleSubmitCustomerRating}
+              className="w-full py-3.5 rounded-full bg-[#ffae2e] hover:bg-[#e89a1f] text-[#111318] font-extrabold text-sm cursor-pointer disabled:opacity-60"
             >
-              <CaretDoubleRight size={20} weight="bold" />
-              <span>{submitting ? 'Completing...' : `Complete Trip • Collect ₹${Number(activeTrip.estimatedFare)}`}</span>
+              {submittingRating ? 'Submitting...' : 'Submit Rating & View Earnings'}
             </button>
-          )}
+          </div>
         </div>
       )}
 

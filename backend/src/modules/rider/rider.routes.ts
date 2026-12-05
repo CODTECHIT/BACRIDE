@@ -397,6 +397,15 @@ riderRouter.post('/trips/:id/complete', async (req, res, next) => {
       throw new AppError(`Cannot complete ride from ${ride.status}`, 400, 'INVALID_STATE');
     }
 
+    const collectedMethod =
+      req.body?.paymentCollectedMethod === 'CASH'
+        ? 'CASH'
+        : req.body?.paymentCollectedMethod === 'ONLINE'
+        ? 'ONLINE'
+        : ride.paymentMethod === 'CASH'
+        ? 'CASH'
+        : 'ONLINE';
+
     const finalFare = Number(ride.estimatedFare);
     const config = await prisma.fareConfig.findUnique({ where: { vehicleType: ride.vehicleType } });
     const commissionPct = Number(config?.commissionPct ?? 15);
@@ -406,10 +415,15 @@ riderRouter.post('/trips/:id/complete', async (req, res, next) => {
     const updated = await prisma.$transaction(async (tx) => {
       const completed = await tx.ride.update({
         where: { id: ride.id },
-        data: { status: 'COMPLETED', finalFare, completedAt: new Date() },
+        data: {
+          status: 'COMPLETED',
+          finalFare,
+          paymentMethod: collectedMethod === 'CASH' ? 'CASH' : 'UPI',
+          completedAt: new Date(),
+        },
       });
 
-      if (ride.paymentMethod === 'WALLET') {
+      if (ride.paymentMethod === 'WALLET' && collectedMethod === 'ONLINE') {
         const customerWallet = await tx.wallet.findUnique({ where: { userId: ride.customerId } });
         if (customerWallet) {
           await tx.wallet.update({
@@ -432,21 +446,62 @@ riderRouter.post('/trips/:id/complete', async (req, res, next) => {
 
       const riderWallet = await tx.wallet.findUnique({ where: { userId: req.user!.sub } });
       if (riderWallet) {
-        await tx.wallet.update({
-          where: { id: riderWallet.id },
-          data: { balance: { increment: riderNet } },
-        });
-        await tx.walletTransaction.create({
-          data: {
-            walletId: riderWallet.id,
-            title: `Trip Earnings #${ride.bookingCode}`,
-            subtitle: `Gross ₹${finalFare} - Commission ₹${commission}`,
-            amount: riderNet,
-            type: 'CREDIT',
-            category: 'RIDE',
-            referenceId: ride.id,
-          },
-        });
+        if (collectedMethod === 'CASH') {
+          await tx.wallet.update({
+            where: { id: riderWallet.id },
+            data: { companyDebt: { increment: commission } },
+          });
+          await tx.walletTransaction.create({
+            data: {
+              walletId: riderWallet.id,
+              title: `Cash Ride Commission Due #${ride.bookingCode}`,
+              subtitle: `Collected ₹${finalFare} cash • ${commissionPct}% fee added to company debt`,
+              amount: commission,
+              type: 'DEBIT',
+              category: 'RIDE',
+              referenceId: ride.id,
+            },
+          });
+        } else {
+          const currentDebt = Number(riderWallet.companyDebt ?? 0);
+          const debtSettled = Math.min(currentDebt, riderNet);
+          const creditToWallet = Math.max(0, riderNet - debtSettled);
+
+          await tx.wallet.update({
+            where: { id: riderWallet.id },
+            data: {
+              balance: { increment: creditToWallet },
+              ...(debtSettled > 0 ? { companyDebt: { decrement: debtSettled } } : {}),
+            },
+          });
+          await tx.walletTransaction.create({
+            data: {
+              walletId: riderWallet.id,
+              title: `Trip Earnings #${ride.bookingCode}`,
+              subtitle:
+                debtSettled > 0
+                  ? `Net ₹${riderNet} - Debt settled ₹${debtSettled}`
+                  : `Gross ₹${finalFare} - ${commissionPct}% fee ₹${commission}`,
+              amount: creditToWallet,
+              type: 'CREDIT',
+              category: 'RIDE',
+              referenceId: ride.id,
+            },
+          });
+          if (debtSettled > 0) {
+            await tx.walletTransaction.create({
+              data: {
+                walletId: riderWallet.id,
+                title: `Debt Auto-Settled #${ride.bookingCode}`,
+                subtitle: 'Deducted from online ride earnings',
+                amount: debtSettled,
+                type: 'DEBIT',
+                category: 'RIDE',
+                referenceId: ride.id,
+              },
+            });
+          }
+        }
       }
 
       await tx.riderProfile.updateMany({
@@ -464,6 +519,29 @@ riderRouter.post('/trips/:id/complete', async (req, res, next) => {
     next(err);
   }
 });
+
+riderRouter.post(
+  '/trips/:id/rate-customer',
+  validateBody(z.object({ rating: z.number().int().min(1).max(5), feedback: z.string().max(300).optional() })),
+  async (req, res, next) => {
+    try {
+      const ride = await prisma.ride.findFirst({
+        where: { id: String(req.params.id), riderId: req.user!.sub },
+      });
+      if (!ride) throw new AppError('Ride not found', 404, 'NOT_FOUND');
+      const updated = await prisma.ride.update({
+        where: { id: ride.id },
+        data: {
+          customerRating: req.body.rating,
+          customerFeedback: req.body.feedback,
+        },
+      });
+      res.json({ success: true, data: updated });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 riderRouter.get('/trips/active', async (req, res, next) => {
   try {

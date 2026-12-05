@@ -16,10 +16,11 @@ export interface WalletTransaction {
 export const WalletScreen: React.FC<{
   onNavigate: (route: RiderRouteName) => void;
   walletBalance: number;
+  companyDebt?: number;
   transactions: WalletTransaction[];
   defaultUpiId?: string;
   onWithdraw: (amount: number, method: 'UPI' | 'BANK', destination: string) => Promise<void>;
-}> = ({ onNavigate, walletBalance, transactions, defaultUpiId = '', onWithdraw }) => {
+}> = ({ onNavigate, walletBalance, companyDebt = 0, transactions, defaultUpiId = '', onWithdraw }) => {
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [amount, setAmount] = useState('500');
   const [method, setMethod] = useState<'UPI' | 'BANK'>('UPI');
@@ -109,6 +110,19 @@ export const WalletScreen: React.FC<{
             <span>Withdraw</span>
           </button>
         </div>
+
+        {companyDebt > 0 && (
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-extrabold text-red-900">
+                Company Debt Due: ₹{companyDebt.toLocaleString('en-IN')}
+              </div>
+              <div className="text-[11px] text-red-700 mt-0.5">
+                15% commission from cash rides. Auto-deducted from your next online ride earnings.
+              </div>
+            </div>
+          </div>
+        )}
 
         {withdrawSuccess && (
           <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold px-4 py-3 rounded-2xl text-center">
